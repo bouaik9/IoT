@@ -36,7 +36,7 @@ IoT/
 │   ├── subjects/           ← subject PDFs
 │   └── screenshots/        ← proof that each part runs
 ├── tps/                    ← completed labs, kept unchanged as the "before" baseline
-│   ├── tp0-react-native/   ← (to add) Expo app from TP0
+│   ├── tp0-react-native/   ← Expo app from TP0 (5-zone screen, mock data)
 │   ├── tp1-blink/          ← ESP32 Blink
 │   └── tp2-http-server/    ← HC-SR04 space + JSON API + parking.html
 ├── firmware/               ← (Sprint 1–2) pc1-places/, pc2-access/
@@ -102,10 +102,7 @@ Do not open `board/index.html` by double-click: browsers block it from reading l
 
 ## 4. TP0 — React Native app
 
-> **Status:** the TP0 project is not in the repository yet. Copy it into `tps/tp0-react-native/` **without** `node_modules/`:
-> ```bash
-> rsync -a --exclude node_modules --exclude .expo /path/to/smart-parking/ tps/tp0-react-native/
-> ```
+Details: [tps/tp0-react-native/README.md](tps/tp0-react-native/README.md)
 
 **What it is:** Expo app with the 5-zone Smart Parking screen: header, search (`TextInput`), 3 stats cards, list of spaces (`FlatList`), action buttons (`Pressable`). It uses static data (`PARKING_DATA`). This is the UI that Challenge I must keep.
 
@@ -117,8 +114,9 @@ npx expo start
 ```
 1. Open **Expo Go** on your phone and scan the QR code shown in the terminal.
 2. Phone and laptop must be on the **same Wi-Fi**. If the phone can't connect: `npx expo start --tunnel`.
+3. The project uses **Expo SDK 58**: update Expo Go if it reports an incompatible SDK.
 
-**Expected:** the 5 zones appear, the list scrolls without hiding the stats or the bottom buttons, "Voir sur la carte" and "Simuler changement statut P01" show an alert.
+**Expected:** the 5 zones appear; typing "P03" filters the list; the list scrolls without hiding the stats or the bottom buttons; "Voir sur la carte" shows an alert; "Simuler changement statut P01" toggles P01 and updates the stats. Reference: [docs/screenshots/tp0-app-web.png](docs/screenshots/tp0-app-web.png).
 
 ---
 
