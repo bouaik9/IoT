@@ -1,0 +1,14 @@
+# Mosquitto broker in Docker — alternative to a native install (no sudo needed
+# if your user is in the "docker" group).
+#   start:  docker compose -f fog/docker-compose.yml up -d
+#   logs:   docker logs -f sp-mosquitto
+#   stop:   docker compose -f fog/docker-compose.yml down
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: sp-mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    restart: unless-stopped

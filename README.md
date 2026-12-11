@@ -39,8 +39,8 @@ IoT/
 │   ├── tp0-react-native/   ← Expo app from TP0 (5-zone screen, mock data)
 │   ├── tp1-blink/          ← ESP32 Blink
 │   └── tp2-http-server/    ← HC-SR04 space + JSON API + parking.html
-├── firmware/               ← (Sprint 1–2) pc1-places/, pc2-access/
-├── fog/                    ← (Sprint 1–2) Mosquitto config + Node.js bridge
+├── firmware/               ← spike-mqtt/ (SP-11) · pc1-places/, pc2-access/ (Sprint 1–2)
+├── fog/                    ← Mosquitto config + Docker (SP-12) · Node.js bridge (Sprint 1–2)
 └── mobile/                 ← (Sprint 1–2) Challenge I app, based on TP0
 ```
 
@@ -186,7 +186,8 @@ Built during Sprints 1–3 (see [task.md](task.md)). Run instructions will be ad
 
 | Component | Folder | Sprint | Run (planned) |
 |---|---|---|---|
-| MQTT broker | `fog/mosquitto/` | 1 | `mosquitto -c fog/mosquitto/mosquitto.conf -v` |
+| MQTT broker ✓ | `fog/` | 1 | `docker compose -f fog/docker-compose.yml up -d` — or native: `mosquitto -c fog/mosquitto/mosquitto.conf -v` ([fog/README.md](fog/README.md)) |
+| SP-11 spike ✓ | `firmware/spike-mqtt/` | 1 | open folder → `pio run` → Wokwi ([procedure](docs/spikes/SP-11-wokwi-mqtt.md)) |
 | PC 1 — spaces node | `firmware/pc1-places/` | 1 | open folder → `pio run` → Wokwi |
 | Fog server | `fog/` | 1–2 | `cd fog && npm install && npm start` |
 | Mobile app | `mobile/` | 1–2 | `cd mobile && npm install && npx expo start` |
@@ -196,6 +197,7 @@ Built during Sprints 1–3 (see [task.md](task.md)). Run instructions will be ad
 ```bash
 mosquitto_sub -v -t 'parking/#'                       # terminal 1: watch every parking message
 mosquitto_pub -t parking/test -m hello                # terminal 2: should appear in terminal 1
+# with Docker, prefix each command with: docker exec sp-mosquitto
 ```
 
 ---

@@ -56,9 +56,9 @@
 
 | ID | Task | Epic | Owner | Pts | Status |
 |---|---|---|---|---|---|
-| SP-10 | Init Git repo and folder structure (firmware/, fog/, mobile/, docs/) | PM | A | 1 | TODO |
-| SP-11 | Spike: connect a Wokwi ESP32 to Mosquitto (host.wokwi.internal, LAN IP, fallback) | INT | A+B | 3 | TODO |
-| SP-12 | Install and configure Mosquitto (listener 0.0.0.0, anonymous, test with mosquitto_sub) | FOG | B | 1 | TODO |
+| SP-10 | Init Git repo and folder structure (firmware/, fog/, mobile/, docs/) | PM | A | 1 | DONE |
+| SP-11 | Spike: connect a Wokwi ESP32 to Mosquitto (host.wokwi.internal, LAN IP, fallback) | INT | A+B | 3 | IN PROGRESS |
+| SP-12 | Install and configure Mosquitto (listener 0.0.0.0, anonymous, test with mosquitto_sub) | FOG | B | 1 | DONE |
 | SP-13 | PC 1: diagram.json with 2× HC-SR04 + 4 LEDs (spec §4.1) | PC1 | A | 2 | TODO |
 | SP-14 | PC 1: refactor TP2 code for 2 spaces (Place struct, millis loop, debounce) | PC1 | A | 2 | TODO |
 | SP-15 | PC 1: MQTT client, publish on change (QoS 1, retained), LWT status | PC1 | A | 3 | TODO |

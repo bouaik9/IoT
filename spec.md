@@ -271,7 +271,7 @@ No `setInterval` + `fetch` anywhere: removing them is the point of the challenge
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| **Wokwi ESP32 cannot reach the broker** (TP2 only forwarded *inbound* traffic) | Blocks everything | **Sprint 1 spike first.** Try `host.wokwi.internal:1883` (same PC), then the LAN IP of laptop B. Fallback: local Mosquitto on laptop A **bridged** to the Fog broker, or a public broker (`test.mosquitto.org`) with a unique topic prefix |
+| **Wokwi ESP32 cannot reach the broker** (TP2 only forwarded *inbound* traffic). Wokwi docs: reaching your PC (`host.wokwi.internal`) or the LAN needs the *private gateway*, documented for paying users; the free *public gateway* only reaches the internet | Blocks everything | **Sprint 1 spike first** ([SP-11](docs/spikes/SP-11-wokwi-mqtt.md), firmware `firmware/spike-mqtt`). Try `host.wokwi.internal:1883` (same PC), then the LAN IP of laptop B. Fallback: local Mosquitto on laptop A **bridged** to the Fog broker, or a public broker (`test.mosquitto.org`) with a unique topic prefix |
 | Mosquitto 2.x listens on localhost only by default | Remote clients refused | `listener 1883 0.0.0.0` + `allow_anonymous true` in `mosquitto.conf` |
 | Phone cannot reach the Fog server | App blank | Same Wi-Fi (or laptop hotspot); firewall rule for TCP 3000 / 1883; IP set in `EXPO_PUBLIC_FOG_WS` |
 | University Wi-Fi isolates clients | Demo fails | Use a phone hotspot that all devices join; tested before the demo |
