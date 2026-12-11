@@ -8,6 +8,8 @@ A 2-space connected car park simulated on ESP32 (Wokwi): space sensors and LEDs 
 |---|---|
 | [spec.md](spec.md) | architecture, pin maps, MQTT topics, WebSocket messages, acceptance tests |
 | [task.md](task.md) | backlog and sprint plan (source of truth for the board) |
+| [docs/implementation.md](docs/implementation.md) | what has been implemented so far, how it works, how it was verified |
+| [docs/spikes/](docs/spikes/) | technical spikes (SP-11: Wokwi → MQTT connectivity) |
 | [docs/subjects/](docs/subjects/) | subject PDFs: TP0, TP1, TP2, Challenge I |
 
 ---
