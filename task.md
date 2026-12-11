@@ -1,0 +1,115 @@
+# Smart Parking — Challenge I · Task board
+
+> **Source of truth** for project tracking. Live board: run `node board/server.js`, then open http://localhost:4000
+> Change a task's **Status** cell below and save: every open board updates instantly. Dragging a card on the board rewrites this file.
+>
+> Status values: `TODO` · `IN PROGRESS` · `REVIEW` · `DONE` · `BLOCKED`
+> Points: relative effort (1 = a few hours, 2 = half a day, 3 = a day, 5 = several days)
+> Spec: [`spec.md`](spec.md)
+
+## Team
+
+| Key | Name | Focus |
+|---|---|---|
+| A | Member A | Embedded: PC 1 & PC 2 firmware, Wokwi circuits |
+| B | Member B | Fog server (Mosquitto, Node.js) & mobile app |
+
+**How we split the work:** we split by **layer**, not by feature. Both members agreed on the **MQTT and WebSocket contracts** (spec §6–7) on day 1. After that, A (devices) and B (server + app) can work in parallel and test against the broker with `mosquitto_pub` / `mosquitto_sub`, without waiting for each other. Integration tasks (`INT`) are done together.
+
+## Epics
+
+| Key | Epic |
+|---|---|
+| PREP | Prerequisite labs (TP0–TP2) |
+| PM | Project management & documentation |
+| PC1 | PC 1 — Spaces node (ESP32) |
+| PC2 | PC 2 — Access node (ESP32) |
+| FOG | Fog server (Mosquitto + Node.js) |
+| APP | Mobile app (React Native) |
+| INT | Integration & testing |
+
+---
+
+## Sprint 0 — Foundations & planning
+
+**Dates:** … → 2026-12-10
+**Goal:** Master the tools (TP0–TP2), analyse the subject, agree on the architecture and contracts, plan the 3 sprints.
+**Review:** 2026-12-10 — project management presentation
+
+| ID | Task | Epic | Owner | Pts | Status |
+|---|---|---|---|---|---|
+| SP-01 | TP0: React Native screen (5 zones, Flexbox, FlatList, Pressable) | PREP | A+B | 3 | DONE |
+| SP-02 | TP1: PlatformIO + Wokwi toolchain, Blink on ESP32 | PREP | A+B | 1 | DONE |
+| SP-03 | TP2: HC-SR04 space, Edge decision, JSON API, polling client, ngrok + CORS | PREP | A+B | 5 | DONE |
+| SP-04 | Analyse Challenge I subject and grading criteria | PM | A+B | 1 | DONE |
+| SP-05 | Define architecture, deployment and team split | PM | A+B | 2 | DONE |
+| SP-06 | Write spec.md (pin maps, MQTT topics/QoS/retain, WS contract, acceptance tests) | PM | A+B | 3 | DONE |
+| SP-07 | Write task.md backlog and 3-sprint plan | PM | A+B | 1 | DONE |
+| SP-08 | Set up live tracking board (Node.js server, board, spec & plan viewer) | PM | A+B | 1 | DONE |
+| SP-09 | Prepare Sprint 0 review (planning presentation) | PM | A+B | 1 | IN PROGRESS |
+
+## Sprint 1 — Real-time pipeline: sensors → phone
+
+**Dates:** 2026-12-11 → 2026-12-17
+**Goal:** Moving a HC-SR04 slider on PC 1 updates the phone in < 1 s, with zero polling.
+**Review:** 2026-12-17
+
+| ID | Task | Epic | Owner | Pts | Status |
+|---|---|---|---|---|---|
+| SP-10 | Init Git repo and folder structure (firmware/, fog/, mobile/, docs/) | PM | A | 1 | TODO |
+| SP-11 | Spike: connect a Wokwi ESP32 to Mosquitto (host.wokwi.internal, LAN IP, fallback) | INT | A+B | 3 | TODO |
+| SP-12 | Install and configure Mosquitto (listener 0.0.0.0, anonymous, test with mosquitto_sub) | FOG | B | 1 | TODO |
+| SP-13 | PC 1: diagram.json with 2× HC-SR04 + 4 LEDs (spec §4.1) | PC1 | A | 2 | TODO |
+| SP-14 | PC 1: refactor TP2 code for 2 spaces (Place struct, millis loop, debounce) | PC1 | A | 2 | TODO |
+| SP-15 | PC 1: MQTT client, publish on change (QoS 1, retained), LWT status | PC1 | A | 3 | TODO |
+| SP-16 | Fog: Node.js project, MQTT subscriber, consolidated state store | FOG | B | 3 | TODO |
+| SP-17 | Fog: WebSocket server (snapshot on connect, broadcast on change) | FOG | B | 2 | TODO |
+| SP-18 | App: useParkingSocket hook with auto-reconnect | APP | B | 2 | TODO |
+| SP-19 | App: replace PARKING_DATA with live data; stats from live state | APP | B | 2 | TODO |
+| SP-20 | End-to-end test PC 1 → phone and latency measurement (A1–A3, C1) | INT | A+B | 1 | TODO |
+| SP-21 | Prepare Sprint 1 review (demo + progress) | PM | A+B | 1 | TODO |
+
+## Sprint 2 — Access zone & remote control
+
+**Dates:** 2026-12-18 → 2026-12-24
+**Goal:** The phone opens the barrier (phone → WS → MQTT → servo), and PC 2 shows the free count on the LCD and global LEDs.
+**Review:** 2026-12-24
+
+| ID | Task | Epic | Owner | Pts | Status |
+|---|---|---|---|---|---|
+| SP-22 | PC 2: diagram.json with servo, LCD1602 I2C, 2 global LEDs (spec §5.1) | PC2 | A | 2 | TODO |
+| SP-23 | PC 2: subscribe to space topics and compute free count | PC2 | A | 2 | TODO |
+| SP-24 | PC 2: LCD display and global LEDs (full / not full) | PC2 | A | 2 | TODO |
+| SP-25 | PC 2: servo on OUVRIR/FERMER, auto-close 5 s, publish barrier state | PC2 | A | 3 | TODO |
+| SP-26 | Fog: relay WS command to parking/barrier/cmd with ack | FOG | B | 2 | TODO |
+| SP-27 | Fog: SQLite event log + REST API (/api/state, /api/events, /api/stats) | FOG | B | 3 | TODO |
+| SP-28 | App: status zone (barrier state, global state, connection dot) | APP | B | 2 | TODO |
+| SP-29 | App: "Ouvrir la barrière" button replaces "Simuler changement statut P01" | APP | B | 2 | TODO |
+| SP-30 | Offline handling: LWT → "Hors ligne" in app (C3) | INT | A+B | 2 | TODO |
+| SP-31 | Prepare Sprint 2 review (demo + progress) | PM | A+B | 1 | TODO |
+
+## Sprint 3 — Multi-PC integration, hardening & final demo
+
+**Dates:** 2026-12-25 → 2026-12-31
+**Goal:** Full system across 2 laptops + phone, all acceptance tests (spec §9) green, final report and demo.
+**Review:** 2026-12-31 — final demo
+
+| ID | Task | Epic | Owner | Pts | Status |
+|---|---|---|---|---|---|
+| SP-32 | Deploy across machines: PC 1 on laptop A, PC 2 + Fog on laptop B, phone | INT | A+B | 2 | TODO |
+| SP-33 | Run acceptance checklist A1–D3 and record results | INT | A+B | 2 | TODO |
+| SP-34 | Robustness: ESP32 Wi-Fi/MQTT reconnect, broker restart, WS reconnect | INT | A | 3 | TODO |
+| SP-35 | Polling vs MQTT comparison (latency, number of requests) | INT | B | 2 | TODO |
+| SP-36 | README: how to run each component | PM | B | 1 | TODO |
+| SP-37 | Final report and slides | PM | A+B | 3 | TODO |
+| SP-38 | Demo rehearsal + backup video | PM | A+B | 1 | TODO |
+
+---
+
+## Weekly reviews log
+
+### Sprint 0 review — 2026-12-10
+- **Done:** TP0, TP1, TP2 completed. Subject analysed, architecture and contracts written (spec.md), 38 tasks planned over 3 sprints, tracking board set up.
+- **Decisions:** split by layer (A = devices, B = server + app); MQTT library `256dpi/MQTT` for QoS 1; states retained, commands never retained; Fog co-hosted on laptop B.
+- **Main risk:** Wokwi → broker connectivity, tackled first in Sprint 1 (SP-11).
+- **Questions for the teacher:** spec §12.
