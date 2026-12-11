@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Parking - Vue du parking</title>
+<style>
+  body { margin:0; font-family:Arial,sans-serif; background:#f4f7f9; color:#1f2937; }
+  header { background:#123b56; color:#fff; padding:18px; text-align:center; }
+  #synthese { max-width:980px; margin:18px auto 0; padding:0 20px; font-weight:bold; }
+  .outils { max-width:980px; margin:8px auto 0; padding:0 20px; font-size:14px; }
+  .grille { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr));
+            gap:14px; max-width:980px; margin:18px auto; padding:0 20px; }
+  .place { background:#fff; border-radius:12px; padding:16px 10px; text-align:center;
+           box-shadow:0 3px 10px #ccc; border-top:8px solid #9ca3af; }
+  .place h3 { margin:0 0 8px; font-size:24px; }
+  .etat { font-size:22px; font-weight:bold; padding:10px; border-radius:8px; }
+  .detail { margin-top:8px; font-size:12px; color:#64748b; }
+  .place.libre    { border-top-color:#16a34a; }
+  .place.libre .etat    { color:#16a34a; background:#f0fdf4; }
+  .place.occupee { border-top-color:#dc2626; }
+  .place.occupee .etat { color:#dc2626; background:#fef2f2; }
+  .place.horsligne .etat { color:#6b7280; background:#f3f4f6; }
+</style>
+</head>
+<body>
+<header><h1 style="margin:0">Smart Parking</h1><div>Campus FSTE - vue du parking</div></header>
+<div id="synthese"></div>
+<div class="outils"><label><input type="checkbox" id="filtre"> Libres seulement</label></div>   <!-- extension 11.6 (a) -->
+<div class="grille" id="grille"></div>
+
+<script>
+// ====== A MODIFIER : une ligne par place du parking ======
+const PLACES = [
+  { id: "P01", url: "http://localhost:8180/api/parking/P01" },                    // ma place
+  // { id: "P02", url: "https://xxxxxxxx.ngrok-free.dev/api/parking/P02" },      // place d'un autre groupe (URL du tableau partage)
+];
+const PERIODE_MS = 3000;    // une interrogation toutes les 3 secondes  <-- le "fetch polling" remplace par MQTT dans le Challenge I
+const DELAI_MAX_MS = 3000;  // abandon si la place ne repond pas
+
+const cartes = {};          // id de la place -> elements HTML de sa carte
+const grille = document.getElementById("grille");
+const filtre = document.getElementById("filtre");
+
+function creerCarte(place) {
+  const racine = document.createElement("div");
+  const titre = document.createElement("h3");
+  const etat   = document.createElement("div");
+  const detail = document.createElement("div");
+  titre.textContent = place.id;
+  etat.className = "etat";
+  detail.className = "detail";
+  racine.append(titre, etat, detail);
+  grille.appendChild(racine);
+  cartes[place.id] = { racine, etat, detail };
+}
+
+async function lirePlace(place) {
+  const controle = new AbortController();
+  const minuteur = setTimeout(() => controle.abort(), DELAI_MAX_MS);
+  try {
+    const reponse = await fetch(place.url, {
+      cache: "no-store",
+      signal: controle.signal,
+      headers: { "ngrok-skip-browser-warning": "1" }   // evite la page d'avertissement ngrok
+    });
+    if (!reponse.ok) throw new Error("HTTP " + reponse.status);
+    const data = await reponse.json();
+    return { enligne: true, etat: data.etat, distance: Number(data.distance), seuil: data.seuil };
+  } catch (erreur) {
+    const message = (erreur.name === "AbortError") ? "pas de réponse" : erreur.message;
+    return { enligne: false, erreur: message };
+  } finally {
+    clearTimeout(minuteur);
+  }
+}
+
+function afficherCarte(place, mesure) {
+  const carte = cartes[place.id];
+  let classe = "horsligne", texte = "HORS LIGNE", detail = mesure.erreur;
+  if (mesure.enligne) {
+    const occupee = (mesure.etat === "OCCUPEE");
+    classe = occupee ? "occupee" : "libre";
+    texte = occupee ? "OCCUPÉE" : "LIBRE";
+    detail = (mesure.distance >= 999)                                     // exercice 6.5 (c)
+      ? "hors portée (aucun écho)"
+      : mesure.distance.toFixed(1) + " cm (seuil " + mesure.seuil + " cm)";
+  }
+  carte.racine.className = "place " + classe;
+  carte.etat.textContent = texte;       // jamais innerHTML avec des données reçues
+  carte.detail.textContent = detail;
+}
+
+// Exercice 11.5 : synthese du parking
+function afficherSynthese(mesures) {
+  const libres    = mesures.filter(m => m.enligne && m.etat === "LIBRE").length;
+  const occupees  = mesures.filter(m => m.enligne && m.etat === "OCCUPEE").length;
+  const horsligne = mesures.filter(m => !m.enligne).length;
+  document.getElementById("synthese").textContent =
+    "Libres : " + libres + " -- Occupées : " + occupees +
+    " -- Hors ligne : " + horsligne + " -- Total : " + mesures.length;
+}
+
+// Extension 11.6 (a) : case "Libres seulement"
+function appliquerFiltre(mesures) {
+  mesures.forEach((m, i) => {
+    const libre = m.enligne && m.etat === "LIBRE";
+    cartes[PLACES[i].id].racine.style.display = (filtre.checked && !libre) ? "none" : "";
+  });
+}
+
+// Extension 11.6 (d) : places libres en premier
+function trierCartes(mesures) {
+  const rang = m => !m.enligne ? 2 : (m.etat === "LIBRE" ? 0 : 1);
+  PLACES.map((p, i) => ({ p, r: rang(mesures[i]) }))
+        .sort((a, b) => a.r - b.r)
+        .forEach(x => grille.appendChild(cartes[x.p.id].racine));
+}
+
+async function rafraichir() {
+  const mesures = await Promise.all(PLACES.map(lirePlace));
+  mesures.forEach((mesure, i) => afficherCarte(PLACES[i], mesure));
+  afficherSynthese(mesures);
+  appliquerFiltre(mesures);
+  trierCartes(mesures);
+}
+
+filtre.addEventListener("change", rafraichir);
+PLACES.forEach(creerCarte);
+rafraichir();
+setInterval(rafraichir, PERIODE_MS);
+</script>
+</body>
+</html>

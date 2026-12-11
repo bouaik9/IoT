@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "author": "Groupe P01",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-hc-sr04", "id": "ultrasonic1", "top": 30, "left": 200, "attrs": { "distance": "100" } },
+    { "type": "wokwi-led", "id": "led1", "top": 0, "left": -200, "attrs": { "color": "green" } },
+    { "type": "wokwi-led", "id": "led2", "top": 60, "left": -200, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 20, "left": -130, "attrs": { "value": "1000" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": 80, "left": -130, "attrs": { "value": "1000" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "esp:26", "r1:1", "green", [] ],
+    [ "r1:2", "led1:A", "green", [] ],
+    [ "led1:C", "esp:GND.1", "black", [] ],
+    [ "esp:27", "r2:1", "red", [] ],
+    [ "r2:2", "led2:A", "red", [] ],
+    [ "led2:C", "esp:GND.1", "black", [] ],
+    [ "esp:5", "ultrasonic1:TRIG", "blue", [] ],
+    [ "ultrasonic1:ECHO", "esp:18", "purple", [] ],
+    [ "ultrasonic1:VCC", "esp:5V", "red", [] ],
+    [ "ultrasonic1:GND", "esp:GND.3", "black", [] ]
+  ],
+  "dependencies": {}
+}
