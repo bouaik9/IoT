@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "author": "Smart Parking - PC 1 (spaces node)",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-hc-sr04", "id": "us1", "top": -130, "left": 160, "attrs": { "distance": "120" } },
+    { "type": "wokwi-hc-sr04", "id": "us2", "top": 120, "left": 160, "attrs": { "distance": "120" } },
+    { "type": "wokwi-led", "id": "led1g", "top": -60, "left": -230, "attrs": { "color": "green", "label": "P01 libre" } },
+    { "type": "wokwi-led", "id": "led1r", "top": -60, "left": -170, "attrs": { "color": "red", "label": "P01 occupee" } },
+    { "type": "wokwi-led", "id": "led2g", "top": 130, "left": -230, "attrs": { "color": "green", "label": "P02 libre" } },
+    { "type": "wokwi-led", "id": "led2r", "top": 130, "left": -170, "attrs": { "color": "red", "label": "P02 occupee" } },
+    { "type": "wokwi-resistor", "id": "r1g", "top": 20, "left": -240, "rotate": 90, "attrs": { "value": "1000" } },
+    { "type": "wokwi-resistor", "id": "r1r", "top": 20, "left": -180, "rotate": 90, "attrs": { "value": "1000" } },
+    { "type": "wokwi-resistor", "id": "r2g", "top": 210, "left": -240, "rotate": 90, "attrs": { "value": "1000" } },
+    { "type": "wokwi-resistor", "id": "r2r", "top": 210, "left": -180, "rotate": 90, "attrs": { "value": "1000" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "esp:5", "us1:TRIG", "blue", [] ],
+    [ "us1:ECHO", "esp:18", "purple", [] ],
+    [ "us1:VCC", "esp:5V", "red", [] ],
+    [ "us1:GND", "esp:GND.3", "black", [] ],
+
+    [ "esp:19", "us2:TRIG", "blue", [] ],
+    [ "us2:ECHO", "esp:23", "purple", [] ],
+    [ "us2:VCC", "esp:5V", "red", [] ],
+    [ "us2:GND", "esp:GND.3", "black", [] ],
+
+    [ "esp:26", "r1g:1", "green", [] ],
+    [ "r1g:2", "led1g:A", "green", [] ],
+    [ "led1g:C", "esp:GND.1", "black", [] ],
+    [ "esp:27", "r1r:1", "red", [] ],
+    [ "r1r:2", "led1r:A", "red", [] ],
+    [ "led1r:C", "esp:GND.1", "black", [] ],
+
+    [ "esp:25", "r2g:1", "green", [] ],
+    [ "r2g:2", "led2g:A", "green", [] ],
+    [ "led2g:C", "esp:GND.2", "black", [] ],
+    [ "esp:33", "r2r:1", "red", [] ],
+    [ "r2r:2", "led2r:A", "red", [] ],
+    [ "led2r:C", "esp:GND.2", "black", [] ]
+  ],
+  "dependencies": {}
+}

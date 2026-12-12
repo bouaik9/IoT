@@ -59,9 +59,9 @@
 | SP-10 | Initialiser le dépôt Git et l'arborescence (firmware/, fog/, mobile/, docs/) | PM | Badr | 1 | DONE |
 | SP-11 | Spike : connecter un ESP32 Wokwi à Mosquitto (host.wokwi.internal, IP LAN, solution de repli) | INT | Badr+Ayoub | 3 | DONE |
 | SP-12 | Installer et configurer Mosquitto (listener 0.0.0.0, anonyme, test avec mosquitto_sub) | FOG | Ayoub | 1 | DONE |
-| SP-13 | PC 1 : diagram.json avec 2× HC-SR04 + 4 LED (spec §4.1) | PC1 | Badr | 2 | IN PROGRESS |
-| SP-14 | PC 1 : adapter le code du TP2 à 2 places (struct Place, boucle millis, anti-rebond) | PC1 | Badr | 2 | IN PROGRESS |
-| SP-15 | PC 1 : client MQTT, publication sur changement (QoS 1, retained), statut LWT | PC1 | Badr | 3 | IN PROGRESS |
+| SP-13 | PC 1 : diagram.json avec 2× HC-SR04 + 4 LED (spec §4.1) | PC1 | Badr | 2 | REVIEW |
+| SP-14 | PC 1 : adapter le code du TP2 à 2 places (struct Place, boucle millis, anti-rebond) | PC1 | Badr | 2 | REVIEW |
+| SP-15 | PC 1 : client MQTT, publication sur changement (QoS 1, retained), statut LWT | PC1 | Badr | 3 | REVIEW |
 | SP-16 | Fog : projet Node.js, abonné MQTT, stockage de l'état consolidé | FOG | Ayoub | 3 | DONE |
 | SP-17 | Fog : serveur WebSocket (instantané à la connexion, diffusion à chaque changement) | FOG | Ayoub | 2 | IN PROGRESS |
 | SP-18 | App : hook useParkingSocket avec reconnexion automatique | APP | Ayoub | 2 | TODO |

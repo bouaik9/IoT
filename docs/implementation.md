@@ -18,6 +18,7 @@ _Last updated: 2026-12-11_
 | SP-10 | Repository structure | DONE | — |
 | SP-11 | Spike: Wokwi ESP32 → Mosquitto (`firmware/spike-mqtt/`) | IN PROGRESS | `pio run` ✓, run in Wokwi ☐ |
 | SP-12 | Mosquitto broker (`fog/`) | DONE | pub/sub ✓, retained QoS 1 ✓, LAN access ✓ (Docker) |
+| SP-13–15 | PC 1 spaces node (`firmware/pc1-places/`) | REVIEW | `pio run` ✓, run in Wokwi ☐ |
 | SP-16 | Fog: Node.js project, MQTT subscriber, consolidated state (`fog/src/`) | DONE | run with a temporary broker ✓ (changes, COMPLET, offline, invalid message) |
 
 ✓ = done · ☐ = still to do by the team (needs the Wokwi window or a phone)
@@ -141,6 +142,15 @@ Kept deliberately simple (educational prototype, no production concerns).
 - The same message received twice (possible with QoS 1) changes nothing and prints nothing.
 - Thanks to **retained** messages, the Fog gets the current state as soon as it connects, whatever the start order.
 - **Checked 2026-12-12** with a temporary broker: space changes ✓, duplicate ignored ✓, COMPLET ✓, invalid message ignored ✓, `pc1 offline` → both spaces Hors ligne ✓.
+
+### SP-13 / SP-14 / SP-15 · PC 1 — spaces node
+**Folder:** [`firmware/pc1-places/`](../firmware/pc1-places/) · details in its [README](../firmware/pc1-places/README.md)
+
+- **SP-13 circuit** (`diagram.json`): ESP32 + 2 × HC-SR04 (P01 TRIG 5 / ECHO 18, P02 TRIG 19 / ECHO 23) + 4 LEDs via 1 kΩ (P01 green 26 / red 27, P02 green 25 / red 33), as in spec §4.1.
+- **SP-14 refactor of TP2** (`src/main.cpp`): one `Place` struct per space (pins, accepted state, debounce counter, distance); `lireDistanceCm(trig, echo)` and `appliquerEtat(place)` reused from TP2; both spaces measured every 200 ms with `millis()`; a change is accepted after **2 identical readings** (≈ 400 ms).
+- **SP-15 MQTT** (`256dpi/MQTT`): Last Will `parking/devices/pc1/status = offline` (retained, QoS 1); on every (re)connection publishes `online` and **republishes both states**; publishes `parking/spaces/<id>/state` **only on change** (QoS 1, retained) with the TP2 JSON shape; reconnects every 3 s, and the LEDs keep working without the broker (Edge).
+- **Verified:** `pio run` → SUCCESS (RAM 15 %, flash 73 %).
+- **To do:** run in Wokwi with the broker and the Fog server (checklist in the README), then set SP-13 → SP-15 to DONE. The broker address (`MQTT_HOST`) follows the SP-11 result.
 
 ---
 
