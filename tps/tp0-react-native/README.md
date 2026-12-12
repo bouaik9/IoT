@@ -1,5 +1,7 @@
 # TP0 — Smart Parking: getting started with React Native
 
+> 🇫🇷 [Version française](README-fr.md)
+
 **What it does:** Expo app (Expo Router, SDK 58) showing the Smart Parking main screen, split into 5 Flexbox zones, with simulated data (`PARKING_DATA`, no network).
 
 | Zone | Component | Behaviour |

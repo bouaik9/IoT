@@ -1,5 +1,7 @@
 # firmware/ — ESP32 programs (PlatformIO + Wokwi)
 
+> 🇫🇷 [Version française](README-fr.md)
+
 | Folder | Sprint | Task(s) | Content |
 |---|---|---|---|
 | `spike-mqtt/` | 1 | SP-11 | connectivity test: can a Wokwi ESP32 reach our Mosquitto broker? |

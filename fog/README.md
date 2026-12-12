@@ -1,5 +1,7 @@
 # fog/ — Fog layer: Mosquitto broker + Node.js bridge
 
+> 🇫🇷 [Version française](README-fr.md)
+
 | Path | Sprint | Content |
 |---|---|---|
 | `mosquitto/mosquitto.conf` | 1 (SP-12) | broker config: port 1883 on all interfaces, anonymous, logs to the terminal |

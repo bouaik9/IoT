@@ -1,5 +1,7 @@
 # TP1 — PlatformIO + Wokwi: Blink on ESP32
 
+> 🇫🇷 [Version française](README-fr.md)
+
 **What it does:** blinks a green LED on GPIO 23 (through a 220 Ω resistor) every second and prints `LED ON` / `LED OFF` on the serial monitor.
 
 **Files**

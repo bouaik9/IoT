@@ -1,13 +1,15 @@
 # Smart Parking — Challenge I : From Fetch Polling to MQTT
 
+> 🇫🇷 [Version française](README-fr.md)
+
 IoT mini-project — FSTE 2026/2027, IoT & Interfaçage (Pr. I. Nadim) · team of 2 · 3 weekly sprints.
 
 A 2-space connected car park simulated on ESP32 (Wokwi): space sensors and LEDs on **PC 1**, barrier servo + LCD + global LEDs on **PC 2**, a **Fog server** (Mosquitto + Node.js) and a **React Native** app. The challenge replaces the HTTP polling of TP2 with real-time **MQTT + WebSocket**.
 
 | Document | Content |
 |---|---|
-| [spec.md](spec.md) | architecture, pin maps, MQTT topics, WebSocket messages, acceptance tests |
-| [task.md](task.md) | backlog and sprint plan (source of truth for the board) |
+| [spec.md](spec.md) · [spec-fr.md](spec-fr.md) | architecture, pin maps, MQTT topics, WebSocket messages, acceptance tests |
+| [task.md](task.md) · [task-fr.md](task-fr.md) | backlog and sprint plan (`task.md` = source of truth for the board) |
 | [docs/implementation.md](docs/implementation.md) | what has been implemented so far, how it works, how it was verified |
 | [docs/spikes/](docs/spikes/) | technical spikes (SP-11: Wokwi → MQTT connectivity) |
 | [docs/subjects/](docs/subjects/) | subject PDFs: TP0, TP1, TP2, Challenge I |
@@ -30,9 +32,9 @@ A 2-space connected car park simulated on ESP32 (Wokwi): space sensors and LEDs 
 
 ```
 IoT/
-├── README.md               ← this file
-├── spec.md                 ← technical specification
-├── task.md                 ← tasks & sprints (read by the board)
+├── README.md / README-fr.md   ← this file (EN / FR)
+├── spec.md / spec-fr.md       ← technical specification
+├── task.md / task-fr.md       ← tasks & sprints (task.md is read by the board)
 ├── board/                  ← live project board (Node.js, no dependencies)
 ├── docs/
 │   ├── subjects/           ← subject PDFs
@@ -89,9 +91,10 @@ Open **http://localhost:4000**. The header shows **● Live** when connected. St
 | **Spec** | `spec.md` rendered, with table of contents |
 | **Plan** | `task.md` rendered, with status badges and sprint progress |
 
+- **Language:** the **EN | FR** switch in the header translates the whole interface; in French, task titles, sprint goals and the Spec and Plan tabs come from `task-fr.md` and `spec-fr.md`. Direct link: `http://localhost:4000/?lang=fr`.
 - Choose your name in **"Who am I?"** so your changes are logged under your name.
 - Editing `task.md` or `spec.md` in VS Code and saving updates every open board instantly.
-- Board changes rewrite the matching row in `task.md`. The activity log and daily progress are stored in `board/history.json`.
+- Board changes rewrite the matching row in `task.md`; the server copies statuses and owners into `task-fr.md` automatically. The activity log and daily progress are stored in `board/history.json`.
 
 **Options**
 ```bash
@@ -212,6 +215,7 @@ mosquitto_pub -t parking/test -m hello                # terminal 2: should appea
 | Wokwi: `wokwi.toml` not found / Start Simulator does nothing | the wrong folder is open in VS Code — open the TP folder itself |
 | Wokwi: firmware `.elf` / `.bin` not found | run `pio run` first |
 | LED behaviour doesn't change after editing code | recompile with `pio run`, then restart the simulation |
+| Wokwi starts the wrong project | open the right folder, or `F1` → **Wokwi: Select Config File** |
 | Wokwi asks for a licence | `F1` → **Wokwi: Request a new License** |
 | `curl localhost:8180` fails (TP2) | simulation not started, or the serial monitor doesn't show "Serveur HTTP demarre" yet; check `[[net.forward]]` in `wokwi.toml` |
 | `parking.html` shows HORS LIGNE while Wokwi runs | open the page via `python3 -m http.server`, not by double-click; check the CORS error in the browser console (F12) |

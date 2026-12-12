@@ -1,5 +1,7 @@
 # TP2 — Smart Parking: one connected space, then the whole car park
 
+> 🇫🇷 [Version française](README-fr.md)
+
 **What it does:** the ESP32 measures the distance with a **HC-SR04**, decides locally (**Edge**) whether space **P01** is free (`> 50 cm`) or occupied (`≤ 50 cm`), drives a green/red LED, and publishes its state as a **JSON API**. A separate web page, `client/parking.html`, **polls** that API every 3 s (`fetch`) and shows one card per space plus a summary.
 
 ```
