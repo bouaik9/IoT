@@ -63,9 +63,9 @@
 | SP-14 | PC 1 : adapter le code du TP2 à 2 places (struct Place, boucle millis, anti-rebond) | PC1 | Badr | 2 | REVIEW |
 | SP-15 | PC 1 : client MQTT, publication sur changement (QoS 1, retained), statut LWT | PC1 | Badr | 3 | REVIEW |
 | SP-16 | Fog : projet Node.js, abonné MQTT, stockage de l'état consolidé | FOG | Ayoub | 3 | DONE |
-| SP-17 | Fog : serveur WebSocket (instantané à la connexion, diffusion à chaque changement) | FOG | Ayoub | 2 | IN PROGRESS |
-| SP-18 | App : hook useParkingSocket avec reconnexion automatique | APP | Ayoub | 2 | TODO |
-| SP-19 | App : remplacer PARKING_DATA par les données en direct ; statistiques depuis l'état en direct | APP | Ayoub | 2 | TODO |
+| SP-17 | Fog : serveur WebSocket (instantané à la connexion, diffusion à chaque changement) | FOG | Ayoub | 2 | REVIEW |
+| SP-18 | App : hook useParkingSocket avec reconnexion automatique | APP | Ayoub | 2 | IN PROGRESS |
+| SP-19 | App : remplacer PARKING_DATA par les données en direct ; statistiques depuis l'état en direct | APP | Ayoub | 2 | IN PROGRESS |
 | SP-20 | Test de bout en bout PC 1 → téléphone et mesure de latence (A1–A3, C1) | INT | Badr+Ayoub | 1 | TODO |
 | SP-21 | Préparer la revue du Sprint 1 (démo + avancement) | PM | Badr+Ayoub | 1 | TODO |
 

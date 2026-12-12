@@ -449,6 +449,33 @@
       "from": "IN PROGRESS",
       "to": "DONE",
       "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T11:34:31.572Z",
+      "id": "SP-17",
+      "title": "Fog: WebSocket server (snapshot on connect, broadcast on change)",
+      "field": "status",
+      "from": "IN PROGRESS",
+      "to": "REVIEW",
+      "by": "board"
+    },
+    {
+      "ts": "2026-12-12T11:34:35.196Z",
+      "id": "SP-18",
+      "title": "App: useParkingSocket hook with auto-reconnect",
+      "field": "status",
+      "from": "TODO",
+      "to": "IN PROGRESS",
+      "by": "board"
+    },
+    {
+      "ts": "2026-12-12T11:34:39.114Z",
+      "id": "SP-19",
+      "title": "App: replace PARKING_DATA with live data; stats from live state",
+      "field": "status",
+      "from": "TODO",
+      "to": "IN PROGRESS",
+      "by": "board"
     }
   ],
   "snapshots": {
