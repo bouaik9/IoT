@@ -189,7 +189,7 @@ Node.js ≥ 20 · `mqtt` (MQTT.js) · `ws` · `express` · `better-sqlite3`. One
   "serverTime": "…"
 }
 ```
-Rules: `complet = (libres == 0 && horsLigne == 0)`. A space whose device is `offline` is counted as `horsLigne`, not as free or occupied.
+Rules: `complet = (libres == 0 && horsLigne == 0)`. A space is counted as `horsLigne` (not as free or occupied) when its device is `offline` or when no state has been received for it yet. A device whose status has never been received is `"unknown"`.
 
 ### 7.3 WebSocket contract (`ws://<fog-ip>:3000/ws`)
 

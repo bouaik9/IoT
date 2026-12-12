@@ -6,7 +6,12 @@
 |---|---|---|
 | `mosquitto/mosquitto.conf` | 1 (SP-12) | broker config: port 1883 on all interfaces, anonymous, logs to the terminal |
 | `docker-compose.yml` | 1 (SP-12) | runs the same broker in Docker |
-| `src/`, `package.json` | 1–2 (SP-16, SP-17, SP-26, SP-27) | Node.js MQTT ⇄ WebSocket bridge, REST API, SQLite log |
+| `package.json` | 1 (SP-16 ✓) | Node.js project, one dependency: `mqtt` |
+| `src/state.js` | 1 (SP-16 ✓) | the consolidated state (spec §7.2) and its counts |
+| `src/mqttBridge.js` | 1 (SP-16 ✓) | listens to the devices over MQTT and updates the state |
+| `src/index.js` | 1 (SP-16 ✓) | starts everything, prints the state on each change |
+| `tools/simulate.js` | 1 (SP-16 ✓) | fake PC 1 + PC 2, to try without the ESP32s |
+| *(next)* | 1–2 (SP-17, SP-26, SP-27) | WebSocket server, barrier command, SQLite log + REST API |
 
 ## Start the broker — pick ONE option
 
@@ -41,3 +46,31 @@ mosquitto_sub -h 192.168.x.x -v -t 'parking/#'
 ```
 
 **Verified on 2026-12-11 (Docker):** publish/subscribe ✓ · retained QoS 1 state received by a late subscriber ✓ · broker reachable through the LAN IP ✓.
+
+## Run the Fog server (SP-16)
+
+The broker must be running first (above).
+```bash
+cd fog
+npm install          # once
+npm start            # or: npm run dev  (restarts when you save a file)
+```
+It prints one line every time the state changes:
+```
+[state] P01 OCCUPEE · P02 LIBRE | libres 1/2 | barrière FERMEE | pc1 online · pc2 online
+```
+Broker on another machine: `MQTT_URL=mqtt://192.168.x.x:1883 npm start`.
+
+### Try it without the ESP32s
+In a second terminal:
+```bash
+cd fog
+npm run simulate     # keys: 1 / 2 toggle P01 / P02 · b open/close the barrier · Ctrl+C stop
+```
+The simulator publishes exactly what PC 1 and PC 2 will publish. When you stop it with Ctrl+C, the broker publishes their Last Will: the Fog shows `pc1 offline` and both spaces HORS LIGNE.
+
+### How it works
+```
+MQTT message ──► mqttBridge.js ──► state.js ──► onChange ──► (log now, WebSocket in SP-17)
+"parking/spaces/P01/state"   split("/")    updatePlace("P01", {...})   getState()
+```

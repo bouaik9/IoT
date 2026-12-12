@@ -18,6 +18,7 @@ _Last updated: 2026-12-11_
 | SP-10 | Repository structure | DONE | — |
 | SP-11 | Spike: Wokwi ESP32 → Mosquitto (`firmware/spike-mqtt/`) | IN PROGRESS | `pio run` ✓, run in Wokwi ☐ |
 | SP-12 | Mosquitto broker (`fog/`) | DONE | pub/sub ✓, retained QoS 1 ✓, LAN access ✓ (Docker) |
+| SP-16 | Fog: Node.js project, MQTT subscriber, consolidated state (`fog/src/`) | DONE | run with a temporary broker ✓ (changes, COMPLET, offline, invalid message) |
 
 ✓ = done · ☐ = still to do by the team (needs the Wokwi window or a phone)
 
@@ -123,15 +124,34 @@ Three options to test, by changing one line in `config.h`: **A** `host.wokwi.int
 - **To do:** run options A → C in Wokwi, fill in the results table and the decision in the spike document, then set SP-11 to DONE.
 - **First attempt (2026-12-11):** Wokwi started TP1 instead of the spike, because the TP1 project was still selected. Open `firmware/spike-mqtt` itself, or use `F1` → **Wokwi: Select Config File**.
 
+### SP-16 · Fog: MQTT subscriber + consolidated state
+**Folder:** [`fog/`](../fog/) · run instructions in [fog/README.md](../fog/README.md)
+
+Kept deliberately simple (educational prototype, no production concerns).
+
+| File | Role |
+|---|---|
+| `package.json` | Node ≥ 20, one dependency: `mqtt` (MQTT.js). Scripts `start`, `dev` (restarts on save), `simulate` |
+| `src/state.js` | the state (spec §7.2) in one object; `updatePlace`, `updateBarrier`, `updateDevice` change it, `getState()` computes the counts and `complet`, `onChange(fn)` is called on every change |
+| `src/mqttBridge.js` | connects to Mosquitto, subscribes at QoS 1 to `parking/spaces/+/state`, `parking/barrier/state`, `parking/devices/+/status`, splits the topic on `/` and calls the matching update |
+| `src/index.js` | starts MQTT and prints one line per change |
+| `tools/simulate.js` | fake PC 1 + PC 2 (keys 1 / 2 / b); Ctrl+C stops them without goodbye, so the broker publishes their Last Will |
+
+- A space is **Hors ligne** when PC 1 is `offline` (Last Will) or when nothing has been received for it yet; it is then counted neither free nor occupied.
+- The same message received twice (possible with QoS 1) changes nothing and prints nothing.
+- Thanks to **retained** messages, the Fog gets the current state as soon as it connects, whatever the start order.
+- **Checked 2026-12-12** with a temporary broker: space changes ✓, duplicate ignored ✓, COMPLET ✓, invalid message ignored ✓, `pc1 offline` → both spaces Hors ligne ✓.
+
 ---
 
 ## Decisions so far
 
 | Decision | Reason | Where |
 |---|---|---|
-| Split the work by layer (A devices, B server + app) | parallel work against agreed contracts, tested with `mosquitto_pub` / `mosquitto_sub` | task.md |
+| Split the work by layer (Badr devices, Ayoub server + app) | parallel work against agreed contracts, tested with `mosquitto_pub` / `mosquitto_sub` | task.md |
 | States retained + QoS 1, commands QoS 1 **not** retained | late subscribers get the current state; a retained command would reopen the barrier at every reconnection | spec §6 |
 | `256dpi/MQTT` instead of PubSubClient | PubSubClient can only publish at QoS 0 | spec §6 |
 | Fog server co-hosted on laptop B (Ayoub) | team of 2 = 2 laptops; reached by IP, so it can move without code changes | spec §3 |
 | Keep `tps/` unchanged | baseline for the polling vs MQTT comparison (SP-35) | README |
 | Broker in Docker | no `sudo` needed; same config as a native install | fog/README.md |
+| Simple Fog code + device simulator | educational prototype; Fog and app work does not wait for the firmware | fog/ |

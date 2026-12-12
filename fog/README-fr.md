@@ -6,7 +6,12 @@
 |---|---|---|
 | `mosquitto/mosquitto.conf` | 1 (SP-12) | configuration du broker : port 1883 sur toutes les interfaces, anonyme, journaux dans le terminal |
 | `docker-compose.yml` | 1 (SP-12) | lance le même broker dans Docker |
-| `src/`, `package.json` | 1–2 (SP-16, SP-17, SP-26, SP-27) | passerelle Node.js MQTT ⇄ WebSocket, API REST, journal SQLite |
+| `package.json` | 1 (SP-16 ✓) | projet Node.js, une seule dépendance : `mqtt` |
+| `src/state.js` | 1 (SP-16 ✓) | l'état consolidé (spec §7.2) et ses compteurs |
+| `src/mqttBridge.js` | 1 (SP-16 ✓) | écoute les objets en MQTT et met à jour l'état |
+| `src/index.js` | 1 (SP-16 ✓) | démarre tout, affiche l'état à chaque changement |
+| `tools/simulate.js` | 1 (SP-16 ✓) | faux PC 1 + PC 2, pour essayer sans les ESP32 |
+| *(à venir)* | 1–2 (SP-17, SP-26, SP-27) | serveur WebSocket, commande de la barrière, journal SQLite + API REST |
 
 ## Démarrer le broker — choisir UNE option
 
@@ -41,3 +46,31 @@ mosquitto_sub -h 192.168.x.x -v -t 'parking/#'
 ```
 
 **Vérifié le 2026-12-11 (Docker) :** publication/abonnement ✓ · état QoS 1 retenu reçu par un abonné arrivé après coup ✓ · broker joignable via l'IP du réseau local ✓.
+
+## Lancer le serveur Fog (SP-16)
+
+Le broker doit être démarré avant (voir plus haut).
+```bash
+cd fog
+npm install          # une fois
+npm start            # ou : npm run dev  (redémarre à chaque enregistrement)
+```
+Il affiche une ligne à chaque changement d'état :
+```
+[state] P01 OCCUPEE · P02 LIBRE | libres 1/2 | barrière FERMEE | pc1 online · pc2 online
+```
+Broker sur une autre machine : `MQTT_URL=mqtt://192.168.x.x:1883 npm start`.
+
+### Essayer sans les ESP32
+Dans un second terminal :
+```bash
+cd fog
+npm run simulate     # touches : 1 / 2 bascule P01 / P02 · b ouvre/ferme la barrière · Ctrl+C arrêter
+```
+Le simulateur publie exactement ce que PC 1 et PC 2 publieront. Quand on l'arrête avec Ctrl+C, le broker publie leur Last Will : le Fog affiche `pc1 offline` et les deux places HORS LIGNE.
+
+### Fonctionnement
+```
+message MQTT ──► mqttBridge.js ──► state.js ──► onChange ──► (journal maintenant, WebSocket au SP-17)
+"parking/spaces/P01/state"   split("/")    updatePlace("P01", {...})   getState()
+```

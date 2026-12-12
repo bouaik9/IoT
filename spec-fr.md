@@ -189,7 +189,7 @@ Node.js ≥ 20 · `mqtt` (MQTT.js) · `ws` · `express` · `better-sqlite3`. Un 
   "serverTime": "…"
 }
 ```
-Règles : `complet = (libres == 0 && horsLigne == 0)`. Une place dont l'objet est `offline` est comptée en `horsLigne`, ni libre ni occupée.
+Règles : `complet = (libres == 0 && horsLigne == 0)`. Une place est comptée en `horsLigne` (ni libre ni occupée) quand son objet est `offline` ou quand aucun état n'a encore été reçu pour elle. Un objet dont le statut n'a jamais été reçu vaut `"unknown"`.
 
 ### 7.3 Contrat WebSocket (`ws://<ip-fog>:3000/ws`)
 

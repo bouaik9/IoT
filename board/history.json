@@ -440,6 +440,15 @@
       "from": "A+B",
       "to": "Badr+Ayoub",
       "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:50:56.004Z",
+      "id": "SP-16",
+      "title": "Fog: Node.js project, MQTT subscriber, consolidated state store",
+      "field": "status",
+      "from": "IN PROGRESS",
+      "to": "DONE",
+      "by": "task.md"
     }
   ],
   "snapshots": {
@@ -457,9 +466,9 @@
     },
     "2026-12-12": {
       "n": 38,
-      "nDone": 11,
+      "nDone": 12,
       "pts": 76,
-      "ptsDone": 22
+      "ptsDone": 25
     }
   }
 }

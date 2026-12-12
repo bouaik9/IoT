@@ -1,0 +1,19 @@
+{
+  "name": "smart-parking-fog",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Smart Parking Fog server: MQTT subscriber + consolidated state (spec §7)",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "simulate": "node tools/simulate.js"
+  },
+  "dependencies": {
+    "mqtt": "^5.17.0"
+  }
+}
