@@ -55,7 +55,7 @@
   .spacer { flex: 1; }
   .tabs { display: flex; background: var(--surface-2); border: 1px solid var(--border);
           border-radius: 8px; padding: 3px; }
-  .tabs a { padding: 6px 14px; border-radius: 6px; cursor: pointer; text-decoration: none; color: var(--text); }
+  .tabs a { padding: 6px 14px; user-select: none; border-radius: 6px; cursor: pointer; text-decoration: none; color: var(--text); }
   .tabs a.on { background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.12); font-weight: 600; }
   .btn { border: 1px solid var(--border); background: var(--surface); padding: 7px 12px;
          border-radius: 8px; cursor: pointer; }
@@ -102,7 +102,7 @@
   /* ---------- filters ---------- */
   .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 20px 0 12px; }
   .filters select, .filters input { border: 1px solid var(--border); background: var(--surface); padding: 7px 10px; border-radius: 8px; }
-  .filters input { min-width: 220px; }
+  .filters input { min-width: 270px; }
   .chip { border: 1px solid var(--border); background: var(--surface); border-radius: 99px;
           padding: 4px 10px 4px 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
   .chip .dot { width: 9px; height: 9px; border-radius: 50%; }
@@ -228,18 +228,22 @@
   <div class="logo">P</div>
   <div>
     <h1>Smart Parking — Challenge I</h1>
-    <div class="sub">From Fetch Polling to MQTT · project board</div>
+    <div class="sub" data-i18n="subtitle">From Fetch Polling to MQTT · project board</div>
   </div>
   <nav class="tabs" aria-label="Views">
-    <a href="#board" data-view="board">Board</a>
-    <a href="#overview" data-view="overview">Overview</a>
-    <a href="#spec" data-view="spec">Spec</a>
-    <a href="#plan" data-view="plan">Plan</a>
+    <a href="#board" data-view="board" data-i18n="tab.board">Board</a>
+    <a href="#overview" data-view="overview" data-i18n="tab.overview">Overview</a>
+    <a href="#spec" data-view="spec" data-i18n="tab.spec">Spec</a>
+    <a href="#plan" data-view="plan" data-i18n="tab.plan">Plan</a>
   </nav>
   <div class="spacer"></div>
   <span class="live" id="live" title="Connection to the board server"><span class="dot"></span><span id="live-txt">Connecting…</span></span>
   <select id="me" title="Who is editing? Shown in the activity log"></select>
-  <button class="btn" id="theme" title="Toggle light/dark">☾ Theme</button>
+  <div class="tabs" id="lang" aria-label="Language">
+    <a data-lang="en" title="English">EN</a>
+    <a data-lang="fr" title="Français">FR</a>
+  </div>
+  <button class="btn" id="theme" title="Toggle light/dark" data-i18n="theme">☾ Theme</button>
 </header>
 
 <div class="wrap">
@@ -247,7 +251,7 @@
 
   <div id="dash">
     <section class="kpis" id="kpis"></section>
-    <h2 class="sec">Sprints</h2>
+    <h2 class="sec" data-i18n="sprints">Sprints</h2>
     <section class="sprints" id="sprints"></section>
   </div>
 
@@ -255,7 +259,7 @@
     <div class="filters">
       <select id="f-sprint" aria-label="Sprint"></select>
       <select id="f-owner" aria-label="Owner"></select>
-      <input id="f-search" type="search" placeholder="Search tasks (ID or text)…">
+      <input id="f-search" type="search" placeholder="Search tasks (ID or text)…" data-i18n-ph="search">
       <span id="f-epics"></span>
       <span class="hint-line" id="edit-hint"></span>
     </div>
@@ -263,15 +267,15 @@
   </div>
 
   <div id="view-overview" class="view">
-    <h2 class="sec">Overview</h2>
+    <h2 class="sec" data-i18n="tab.overview">Overview</h2>
     <div class="grid2">
-      <div class="panel"><h3>Progress by epic</h3><table id="t-epics"></table></div>
-      <div class="panel"><h3>Workload by member</h3><table id="t-members"></table>
-        <p style="color:var(--text-2);font-size:12.5px;line-height:1.5;margin:14px 0 0">Shared tasks (A+B) count half their points for each member.
+      <div class="panel"><h3 data-i18n="ov.epics">Progress by epic</h3><table id="t-epics"></table></div>
+      <div class="panel"><h3 data-i18n="ov.members">Workload by member</h3><table id="t-members"></table>
+        <p style="color:var(--text-2);font-size:12.5px;line-height:1.5;margin:14px 0 0" data-i18n="ov.note">Shared tasks (A+B) count half their points for each member.
         The split by layer (devices / server + app) lets both members work in parallel against the agreed MQTT and WebSocket contracts.</p></div>
-      <div class="panel"><h3>Recent activity</h3><ul class="left-list" id="l-activity"></ul></div>
-      <div class="panel"><h3>What's done</h3><ul class="left-list" id="l-done"></ul></div>
-      <div class="panel" style="grid-column: 1 / -1"><h3>What's left</h3><ul class="left-list" id="l-left"></ul></div>
+      <div class="panel"><h3 data-i18n="ov.activity">Recent activity</h3><ul class="left-list" id="l-activity"></ul></div>
+      <div class="panel"><h3 data-i18n="ov.done">What's done</h3><ul class="left-list" id="l-done"></ul></div>
+      <div class="panel" style="grid-column: 1 / -1"><h3 data-i18n="ov.left">What's left</h3><ul class="left-list" id="l-left"></ul></div>
     </div>
   </div>
 
@@ -296,14 +300,14 @@
   <form method="dialog" id="dlg-form">
     <div class="sub" id="dlg-sub"></div>
     <h3 id="dlg-title"></h3>
-    <label for="dlg-status">Status</label>
+    <label for="dlg-status" data-i18n="dlg.status">Status</label>
     <select id="dlg-status"></select>
-    <label for="dlg-owner">Owner</label>
+    <label for="dlg-owner" data-i18n="dlg.owner">Owner</label>
     <select id="dlg-owner"></select>
     <div class="note" id="dlg-note"></div>
     <div class="actions">
-      <button class="btn" value="cancel" formnovalidate>Cancel</button>
-      <button class="btn primary" value="save" id="dlg-save">Save</button>
+      <button class="btn" value="cancel" formnovalidate data-i18n="dlg.cancel">Cancel</button>
+      <button class="btn primary" value="save" id="dlg-save" data-i18n="dlg.save">Save</button>
     </div>
   </form>
 </dialog>

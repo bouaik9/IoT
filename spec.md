@@ -1,5 +1,7 @@
 # Smart Parking — Challenge I : From Fetch Polling to MQTT
 
+> 🇫🇷 [Version française](spec-fr.md)
+>
 > **Technical specification** — FSTE 2026/2027, IoT & Interfaçage (Pr. I. Nadim)
 > Team of 2 · 3 sprints of 1 week · Tracking: [`task.md`](task.md) + board ([`board/index.html`](board/index.html))
 > Version 1.0 — 2026-12-10

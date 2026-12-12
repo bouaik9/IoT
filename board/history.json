@@ -1,5 +1,42 @@
 {
-  "events": [],
+  "events": [
+    {
+      "ts": "2026-12-12T09:07:39.996Z",
+      "id": "SP-12",
+      "title": "Install and configure Mosquitto (listener 0.0.0.0, anonymous, test with mosquitto_sub)",
+      "field": "status",
+      "from": "DONE",
+      "to": "IN PROGRESS",
+      "by": "board"
+    },
+    {
+      "ts": "2026-12-12T09:07:42.579Z",
+      "id": "SP-12",
+      "title": "Install and configure Mosquitto (listener 0.0.0.0, anonymous, test with mosquitto_sub)",
+      "field": "status",
+      "from": "IN PROGRESS",
+      "to": "REVIEW",
+      "by": "board"
+    },
+    {
+      "ts": "2026-12-12T09:07:43.606Z",
+      "id": "SP-12",
+      "title": "Install and configure Mosquitto (listener 0.0.0.0, anonymous, test with mosquitto_sub)",
+      "field": "status",
+      "from": "REVIEW",
+      "to": "DONE",
+      "by": "board"
+    },
+    {
+      "ts": "2026-12-12T09:07:52.660Z",
+      "id": "SP-12",
+      "title": "Install and configure Mosquitto (listener 0.0.0.0, anonymous, test with mosquitto_sub)",
+      "field": "status",
+      "from": "DONE",
+      "to": "REVIEW",
+      "by": "board"
+    }
+  ],
   "snapshots": {
     "2026-12-10": {
       "n": 38,
@@ -12,6 +49,12 @@
       "nDone": 8,
       "pts": 76,
       "ptsDone": 17
+    },
+    "2026-12-12": {
+      "n": 38,
+      "nDone": 9,
+      "pts": 76,
+      "ptsDone": 18
     }
   }
 }

@@ -7,6 +7,8 @@
    • Lets the board change a task's status / owner (POST /api/tasks/:id):
      the server rewrites the row in task.md, which stays the source of truth.
    • Keeps an activity log + daily progress snapshots in board/history.json.
+   • French versions (task-fr.md, spec-fr.md) are served too; every status /
+     owner change in task.md is copied into task-fr.md, so both stay in sync.
 
    Run:   node board/server.js            → http://localhost:4000
           HOST=0.0.0.0 node board/server.js  (share with your teammate on the LAN)
@@ -19,7 +21,13 @@ const { parse, updateTask, totals, STATUSES } = require("./parser.js");
 const PORT = Number(process.env.PORT) || 4000;
 const HOST = process.env.HOST || "127.0.0.1";
 const ROOT = path.resolve(__dirname, "..");
-const DOCS = { task: path.join(ROOT, "task.md"), spec: path.join(ROOT, "spec.md") };
+const DOCS = {
+  task:   path.join(ROOT, "task.md"),
+  spec:   path.join(ROOT, "spec.md"),
+  taskFr: path.join(ROOT, "task-fr.md"),
+  specFr: path.join(ROOT, "spec-fr.md"),
+};
+const FILE_TO_DOC = { "task.md": "task", "spec.md": "spec", "task-fr.md": "taskFr", "spec-fr.md": "specFr" };
 const HISTORY_FILE = path.join(__dirname, "history.json");
 const MAX_EVENTS = 500;
 
@@ -32,7 +40,7 @@ const STATIC = {
 };
 
 /* ---------------- state ---------------- */
-const text = { task: "", spec: "" };
+const text = { task: "", spec: "", taskFr: "", specFr: "" };
 let snapshot = new Map();                 // task id -> { status, owner, title }
 const pendingBy = new Map();              // task id -> who changed it from the board
 const clients = new Set();                // open SSE responses
@@ -80,6 +88,21 @@ function recordChanges(md) {
 function send(res, event, data) { res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`); }
 function broadcast(event, data) { for (const res of clients) send(res, event, data); }
 
+/* Copy status / owner of every task from task.md into task-fr.md (matched by ID). */
+function syncFrench() {
+  if (!text.taskFr) return;
+  const fr = new Map(parse(text.taskFr).tasks.map(t => [t.id, t]));
+  let md = text.taskFr;
+  for (const t of parse(text.task).tasks) {
+    const f = fr.get(t.id);
+    if (f && (f.status !== t.status || f.owner !== t.owner)) md = updateTask(md, t.id, { status: t.status, owner: t.owner }) ?? md;
+  }
+  if (md === text.taskFr) return;
+  fs.writeFileSync(DOCS.taskFr, md);
+  console.log("[task-fr.md] synced statuses from task.md");
+  reload("taskFr");
+}
+
 function reload(name) {
   const md = readSafe(DOCS[name]);
   if (md === text[name]) return;          // editors often fire several events per save
@@ -89,16 +112,18 @@ function reload(name) {
     broadcast("task", { text: md });
     if (events.length) broadcast("history", history);
     console.log(`[task.md] reloaded${events.length ? " — " + events.map(e => `${e.id} ${e.field} ${e.from ?? ""}→${e.to ?? ""}`).join(", ") : ""}`);
+    syncFrench();
   } else {
-    broadcast("spec", { text: md });
-    console.log("[spec.md] reloaded");
+    broadcast(name, { text: md });
+    console.log(`[${path.basename(DOCS[name])}] reloaded`);
+    if (name === "taskFr") syncFrench();  // a hand edit of task-fr.md cannot change statuses
   }
 }
 
 /* Watch the folder (not the file): editors save by rename, which breaks file watchers. */
 const timers = {};
 fs.watch(ROOT, (_, filename) => {
-  const name = filename === "task.md" ? "task" : filename === "spec.md" ? "spec" : null;
+  const name = FILE_TO_DOC[filename];
   if (!name) return;
   clearTimeout(timers[name]);
   timers[name] = setTimeout(() => reload(name), 120);
@@ -155,15 +180,17 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-store" });
     return res.end(fs.readFileSync(path.join(__dirname, file)));
   }
-  if (req.method === "GET" && (p === "/task.md" || p === "/spec.md")) {
+  if (req.method === "GET" && FILE_TO_DOC[p.slice(1)]) {
     res.writeHead(200, { "Content-Type": "text/markdown; charset=utf-8", "Cache-Control": "no-store" });
-    return res.end(text[p === "/task.md" ? "task" : "spec"]);
+    return res.end(text[FILE_TO_DOC[p.slice(1)]]);
   }
   if (req.method === "GET" && p === "/events") {
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-store", Connection: "keep-alive" });
     res.write("retry: 2000\n\n");
     send(res, "task", { text: text.task });
     send(res, "spec", { text: text.spec });
+    send(res, "taskFr", { text: text.taskFr });
+    send(res, "specFr", { text: text.specFr });
     send(res, "history", history);
     clients.add(res);
     req.on("close", () => clients.delete(res));
@@ -178,13 +205,13 @@ const server = http.createServer(async (req, res) => {
 
 /* ---------------- start ---------------- */
 loadHistory();
-text.task = readSafe(DOCS.task);
-text.spec = readSafe(DOCS.spec);
+for (const name of Object.keys(DOCS)) text[name] = readSafe(DOCS[name]);
 snapshot = snapshotOf(text.task);
 history.snapshots[localDay()] = totals(parse(text.task).tasks);
 saveHistory();
+syncFrench();
 
 server.listen(PORT, HOST, () => {
   console.log(`Smart Parking board → http://${HOST === "0.0.0.0" ? "localhost" : HOST}:${PORT}`);
-  console.log(`Watching ${DOCS.task} and ${DOCS.spec}`);
+  console.log(`Watching task.md, spec.md, task-fr.md, spec-fr.md in ${ROOT}`);
 });

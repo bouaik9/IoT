@@ -28,15 +28,16 @@
         const title = h2[1];
         const sm = title.match(/^Sprint\s+(\d+)\s*[—–-]\s*(.*)$/i);
         if (sm) { sprint = { n: +sm[1], name: "Sprint " + sm[1], title: sm[2], tasks: [] }; sprints.push(sprint); section = "sprint"; }
-        else if (/^team/i.test(title)) { section = "team"; sprint = null; }
-        else if (/^epics/i.test(title)) { section = "epics"; sprint = null; }
+        else if (/^(team|[ée]quipe)/i.test(title)) { section = "team"; sprint = null; }
+        else if (/^(epics|[ée]pop[ée]es)/i.test(title)) { section = "epics"; sprint = null; }
         else { section = null; sprint = null; }
         continue;
       }
       if (section === "sprint") {
-        const kv = line.match(/^\*\*(Dates|Goal|Review):\*\*\s*(.*)$/i);
+        // English "**Goal:**" or French "**Objectif :**"
+        const kv = line.match(/^\*\*(Dates|Goal|Review|Objectif|Revue)\s*:\*\*\s*(.*)$/i);
         if (kv) {
-          const k = kv[1].toLowerCase(), v = kv[2];
+          const k = { objectif: "goal", revue: "review" }[kv[1].toLowerCase()] || kv[1].toLowerCase(), v = kv[2];
           if (k === "dates") {
             const d = v.match(/\d{4}-\d{2}-\d{2}/g) || [];
             if (d.length === 2) { sprint.start = d[0]; sprint.end = d[1]; } else if (d.length === 1) { sprint.end = d[0]; }
@@ -46,8 +47,9 @@
       }
       if (!line.startsWith("|") || /^\|\s*:?-/.test(line)) continue;
       const c = cells(line);
-      if (section === "team" && c[0] && c[0] !== "Key") team.push({ key: c[0], name: c[1], focus: c[2] || "" });
-      if (section === "epics" && c[0] && c[0] !== "Key") epics.push({ key: c[0], name: c[1] });
+      const isHeader = c[0] === "Key" || c[0] === "Clé";
+      if (section === "team" && c[0] && !isHeader) team.push({ key: c[0], name: c[1], focus: c[2] || "" });
+      if (section === "epics" && c[0] && !isHeader) epics.push({ key: c[0], name: c[1] });
       if (section === "sprint" && TASK_ID.test(c[COL.id])) {
         const status = (c[COL.status] || "TODO").toUpperCase();
         sprint.tasks.push({
