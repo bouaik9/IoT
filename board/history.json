@@ -35,6 +35,411 @@
       "from": "DONE",
       "to": "REVIEW",
       "by": "board"
+    },
+    {
+      "ts": "2026-12-12T10:39:05.480Z",
+      "id": "SP-12",
+      "title": "Install and configure Mosquitto (listener 0.0.0.0, anonymous, test with mosquitto_sub)",
+      "field": "status",
+      "from": "REVIEW",
+      "to": "DONE",
+      "by": "board"
+    },
+    {
+      "ts": "2026-12-12T10:39:12.488Z",
+      "id": "SP-11",
+      "title": "Spike: connect a Wokwi ESP32 to Mosquitto (host.wokwi.internal, LAN IP, fallback)",
+      "field": "status",
+      "from": "IN PROGRESS",
+      "to": "DONE",
+      "by": "board"
+    },
+    {
+      "ts": "2026-12-12T10:39:21.659Z",
+      "id": "SP-13",
+      "title": "PC 1: diagram.json with 2× HC-SR04 + 4 LEDs (spec §4.1)",
+      "field": "status",
+      "from": "TODO",
+      "to": "IN PROGRESS",
+      "by": "board"
+    },
+    {
+      "ts": "2026-12-12T10:39:23.851Z",
+      "id": "SP-14",
+      "title": "PC 1: refactor TP2 code for 2 spaces (Place struct, millis loop, debounce)",
+      "field": "status",
+      "from": "TODO",
+      "to": "IN PROGRESS",
+      "by": "board"
+    },
+    {
+      "ts": "2026-12-12T10:39:25.834Z",
+      "id": "SP-15",
+      "title": "PC 1: MQTT client, publish on change (QoS 1, retained), LWT status",
+      "field": "status",
+      "from": "TODO",
+      "to": "IN PROGRESS",
+      "by": "board"
+    },
+    {
+      "ts": "2026-12-12T10:40:52.596Z",
+      "id": "SP-16",
+      "title": "Fog: Node.js project, MQTT subscriber, consolidated state store",
+      "field": "status",
+      "from": "TODO",
+      "to": "IN PROGRESS",
+      "by": "board"
+    },
+    {
+      "ts": "2026-12-12T10:40:54.202Z",
+      "id": "SP-17",
+      "title": "Fog: WebSocket server (snapshot on connect, broadcast on change)",
+      "field": "status",
+      "from": "TODO",
+      "to": "IN PROGRESS",
+      "by": "board"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-01",
+      "title": "TP0: React Native screen (5 zones, Flexbox, FlatList, Pressable)",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-02",
+      "title": "TP1: PlatformIO + Wokwi toolchain, Blink on ESP32",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-03",
+      "title": "TP2: HC-SR04 space, Edge decision, JSON API, polling client, ngrok + CORS",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-04",
+      "title": "Analyse Challenge I subject and grading criteria",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-05",
+      "title": "Define architecture, deployment and team split",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-06",
+      "title": "Write spec.md (pin maps, MQTT topics/QoS/retain, WS contract, acceptance tests)",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-07",
+      "title": "Write task.md backlog and 3-sprint plan",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-08",
+      "title": "Set up live tracking board (Node.js server, board, spec & plan viewer)",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-09",
+      "title": "Prepare Sprint 0 review (planning presentation)",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-10",
+      "title": "Init Git repo and folder structure (firmware/, fog/, mobile/, docs/)",
+      "field": "owner",
+      "from": "A",
+      "to": "Badr",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-11",
+      "title": "Spike: connect a Wokwi ESP32 to Mosquitto (host.wokwi.internal, LAN IP, fallback)",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-12",
+      "title": "Install and configure Mosquitto (listener 0.0.0.0, anonymous, test with mosquitto_sub)",
+      "field": "owner",
+      "from": "B",
+      "to": "Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-13",
+      "title": "PC 1: diagram.json with 2× HC-SR04 + 4 LEDs (spec §4.1)",
+      "field": "owner",
+      "from": "A",
+      "to": "Badr",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-14",
+      "title": "PC 1: refactor TP2 code for 2 spaces (Place struct, millis loop, debounce)",
+      "field": "owner",
+      "from": "A",
+      "to": "Badr",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-15",
+      "title": "PC 1: MQTT client, publish on change (QoS 1, retained), LWT status",
+      "field": "owner",
+      "from": "A",
+      "to": "Badr",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-16",
+      "title": "Fog: Node.js project, MQTT subscriber, consolidated state store",
+      "field": "owner",
+      "from": "B",
+      "to": "Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-17",
+      "title": "Fog: WebSocket server (snapshot on connect, broadcast on change)",
+      "field": "owner",
+      "from": "B",
+      "to": "Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-18",
+      "title": "App: useParkingSocket hook with auto-reconnect",
+      "field": "owner",
+      "from": "B",
+      "to": "Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-19",
+      "title": "App: replace PARKING_DATA with live data; stats from live state",
+      "field": "owner",
+      "from": "B",
+      "to": "Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-20",
+      "title": "End-to-end test PC 1 → phone and latency measurement (A1–A3, C1)",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-21",
+      "title": "Prepare Sprint 1 review (demo + progress)",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-22",
+      "title": "PC 2: diagram.json with servo, LCD1602 I2C, 2 global LEDs (spec §5.1)",
+      "field": "owner",
+      "from": "A",
+      "to": "Badr",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-23",
+      "title": "PC 2: subscribe to space topics and compute free count",
+      "field": "owner",
+      "from": "A",
+      "to": "Badr",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-24",
+      "title": "PC 2: LCD display and global LEDs (full / not full)",
+      "field": "owner",
+      "from": "A",
+      "to": "Badr",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-25",
+      "title": "PC 2: servo on OUVRIR/FERMER, auto-close 5 s, publish barrier state",
+      "field": "owner",
+      "from": "A",
+      "to": "Badr",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-26",
+      "title": "Fog: relay WS command to parking/barrier/cmd with ack",
+      "field": "owner",
+      "from": "B",
+      "to": "Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-27",
+      "title": "Fog: SQLite event log + REST API (/api/state, /api/events, /api/stats)",
+      "field": "owner",
+      "from": "B",
+      "to": "Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-28",
+      "title": "App: status zone (barrier state, global state, connection dot)",
+      "field": "owner",
+      "from": "B",
+      "to": "Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-29",
+      "title": "App: \"Ouvrir la barrière\" button replaces \"Simuler changement statut P01\"",
+      "field": "owner",
+      "from": "B",
+      "to": "Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-30",
+      "title": "Offline handling: LWT → \"Hors ligne\" in app (C3)",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-31",
+      "title": "Prepare Sprint 2 review (demo + progress)",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-32",
+      "title": "Deploy across machines: PC 1 on Badr's laptop, PC 2 + Fog on Ayoub's laptop, phone",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-33",
+      "title": "Run acceptance checklist A1–D3 and record results",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-34",
+      "title": "Robustness: ESP32 Wi-Fi/MQTT reconnect, broker restart, WS reconnect",
+      "field": "owner",
+      "from": "A",
+      "to": "Badr",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-35",
+      "title": "Polling vs MQTT comparison (latency, number of requests)",
+      "field": "owner",
+      "from": "B",
+      "to": "Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-36",
+      "title": "README: how to run each component",
+      "field": "owner",
+      "from": "B",
+      "to": "Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-37",
+      "title": "Final report and slides",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
+    },
+    {
+      "ts": "2026-12-12T10:43:06.217Z",
+      "id": "SP-38",
+      "title": "Demo rehearsal + backup video",
+      "field": "owner",
+      "from": "A+B",
+      "to": "Badr+Ayoub",
+      "by": "task.md"
     }
   ],
   "snapshots": {
@@ -52,9 +457,9 @@
     },
     "2026-12-12": {
       "n": 38,
-      "nDone": 9,
+      "nDone": 11,
       "pts": 76,
-      "ptsDone": 18
+      "ptsDone": 22
     }
   }
 }

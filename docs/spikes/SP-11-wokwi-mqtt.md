@@ -36,7 +36,7 @@ For each option, edit **one line** in `firmware/spike-mqtt/include/config.h`, th
 | # | `MQTT_HOST` | Broker location |
 |---|---|---|
 | A | `host.wokwi.internal` | this laptop (Docker) |
-| B | IP of the other laptop (`hostname -I` there) | laptop B, broker started there |
+| B | IP of the other laptop (`hostname -I` there) | laptop B (Ayoub), broker started there |
 | C | `test.mosquitto.org` + unique `TOPIC_PREFIX` | public internet broker (fallback) |
 
 **Reading the serial monitor**

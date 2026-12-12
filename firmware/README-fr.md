@@ -33,7 +33,7 @@ Les systèmes IoT sont organisés en couches, du capteur jusqu'au serveur :
 | Couche | Ce que c'est | Dans ce projet | Pourquoi |
 |---|---|---|---|
 | **Edge** | traitement **sur l'objet lui-même** | l'ESP32 décide `≤ 50 cm ⇒ OCCUPEE` et pilote ses LED ; PC 2 calcule le nombre de places libres pour son LCD | réaction immédiate, continue de fonctionner si le réseau tombe, envoie une *décision* (légère) au lieu de mesures brutes |
-| **Fog** | un serveur **local** proche des objets (même bâtiment / réseau) | ordinateur B : Mosquitto + passerelle Node.js | faible latence, fonctionne sans internet, regroupe tous les objets dans un état consolidé, relaie les commandes |
+| **Fog** | un serveur **local** proche des objets (même bâtiment / réseau) | ordinateur B (Ayoub) : Mosquitto + passerelle Node.js | faible latence, fonctionne sans internet, regroupe tous les objets dans un état consolidé, relaie les commandes |
 | **Cloud** | serveurs **distants** (centre de données) pour le stockage et l'accès global | API REST + historique SQLite — exécutés ici sur le PC Fog, comme le sujet l'autorise | stockage long terme, statistiques, accès depuis n'importe où |
 
 ### 2. Polling ou push
@@ -54,7 +54,7 @@ PC 1 ──publie──►  parking/spaces/P01/state  ──►  BROKER  ──�
 
 | Terme | Signification | Exemple dans le projet |
 |---|---|---|
-| **Broker** | le serveur qui reçoit chaque message et le transmet aux abonnés du topic | Mosquitto sur l'ordinateur B, port 1883 |
+| **Broker** | le serveur qui reçoit chaque message et le transmet aux abonnés du topic | Mosquitto sur l'ordinateur B (Ayoub), port 1883 |
 | **Client** | tout ce qui est connecté au broker (publie et/ou s'abonne) | PC 1, PC 2, la passerelle Fog, `mosquitto_sub` |
 | **Topic** | l'« adresse » d'un message, niveaux séparés par `/` | `parking/spaces/P01/state` |
 | **Jokers** | `+` = exactement un niveau, `#` = tout ce qui est en dessous | `parking/spaces/+/state` (les deux places) · `parking/#` (tout) |
@@ -84,7 +84,7 @@ Le mot a deux sens dans ce projet :
    ```
 2. **Pont entre brokers (fonction de Mosquitto, plan de secours) :** un broker Mosquitto transmet certains topics à un autre broker. Si un ESP32 simulé ne peut joindre que *son propre* ordinateur, chaque ordinateur lance un Mosquitto local relié par un pont au broker Fog :
    ```
-   ESP32 (ordinateur A) → Mosquitto A ══pont parking/#══► Mosquitto B (Fog)
+   ESP32 (ordinateur A, Badr) → Mosquitto A ══pont parking/#══► Mosquitto B (Fog)
    ```
 
 ### 7. Gateway (Wokwi)

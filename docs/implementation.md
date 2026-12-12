@@ -132,6 +132,6 @@ Three options to test, by changing one line in `config.h`: **A** `host.wokwi.int
 | Split the work by layer (A devices, B server + app) | parallel work against agreed contracts, tested with `mosquitto_pub` / `mosquitto_sub` | task.md |
 | States retained + QoS 1, commands QoS 1 **not** retained | late subscribers get the current state; a retained command would reopen the barrier at every reconnection | spec §6 |
 | `256dpi/MQTT` instead of PubSubClient | PubSubClient can only publish at QoS 0 | spec §6 |
-| Fog server co-hosted on laptop B | team of 2 = 2 laptops; reached by IP, so it can move without code changes | spec §3 |
+| Fog server co-hosted on laptop B (Ayoub) | team of 2 = 2 laptops; reached by IP, so it can move without code changes | spec §3 |
 | Keep `tps/` unchanged | baseline for the polling vs MQTT comparison (SP-35) | README |
 | Broker in Docker | no `sudo` needed; same config as a native install | fog/README.md |

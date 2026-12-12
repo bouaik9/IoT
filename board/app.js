@@ -23,7 +23,7 @@
       theme: "☾ Theme", sprints: "Sprints", search: "Search tasks (ID or text)…",
       "ov.epics": "Progress by epic", "ov.members": "Workload by member", "ov.activity": "Recent activity",
       "ov.done": "What's done", "ov.left": "What's left",
-      "ov.note": "Shared tasks (A+B) count half their points for each member. The split by layer (devices / server + app) lets both members work in parallel against the agreed MQTT and WebSocket contracts.",
+      "ov.note": "Shared tasks (owned by both) count half their points for each member. The split by layer (devices / server + app) lets both members work in parallel against the agreed MQTT and WebSocket contracts.",
       "dlg.status": "Status", "dlg.owner": "Owner", "dlg.cancel": "Cancel", "dlg.save": "Save",
       "dlg.noteLive": "Saving rewrites this row in task.md and updates every open board.",
       "dlg.noteRO": "Read-only: start node board/server.js to edit.", both: "both",
@@ -58,7 +58,7 @@
       theme: "☾ Thème", sprints: "Sprints", search: "Rechercher une tâche (ID ou texte)…",
       "ov.epics": "Avancement par épopée", "ov.members": "Charge par membre", "ov.activity": "Activité récente",
       "ov.done": "Ce qui est fait", "ov.left": "Ce qui reste",
-      "ov.note": "Les tâches partagées (A+B) comptent pour moitié de leurs points pour chaque membre. Le découpage par couche (objets / serveur + application) permet aux deux membres de travailler en parallèle selon les contrats MQTT et WebSocket convenus.",
+      "ov.note": "Les tâches partagées (des deux membres) comptent pour moitié de leurs points pour chaque membre. Le découpage par couche (objets / serveur + application) permet aux deux membres de travailler en parallèle selon les contrats MQTT et WebSocket convenus.",
       "dlg.status": "Statut", "dlg.owner": "Responsable", "dlg.cancel": "Annuler", "dlg.save": "Enregistrer",
       "dlg.noteLive": "L'enregistrement réécrit cette ligne dans task.md (et task-fr.md) et met à jour tous les tableaux ouverts.",
       "dlg.noteRO": "Lecture seule : lancez node board/server.js pour modifier.", both: "les deux",
@@ -146,7 +146,7 @@
     const w = el("span", "avatars");
     owners(owner).forEach(k => {
       const idx = state.model.team.findIndex(x => x.key === k), m = memberOf(k);
-      const a = el("span", "av" + (idx === 1 ? " b" : ""), k);
+      const a = el("span", "av" + (idx === 1 ? " b" : ""), (m ? m.name : k).charAt(0).toUpperCase());
       a.title = m ? `${m.name} — ${m.focus}` : k;
       w.append(a);
     });
@@ -308,7 +308,7 @@
 
   function renderMe() {
     const s = $("me"), cur = me();
-    s.replaceChildren(el("option", null, t("me")), ...state.model.team.map(m => { const o = el("option", null, `${m.key} · ${m.name}`); o.value = m.key; return o; }));
+    s.replaceChildren(el("option", null, t("me")), ...state.model.team.map(m => { const o = el("option", null, (m.key === m.name ? m.name : `${m.key} · ${m.name}`)); o.value = m.key; return o; }));
     s.firstChild.value = "";
     s.value = state.model.team.some(m => m.key === cur) ? cur : "";
   }
@@ -364,7 +364,7 @@
     fs.replaceChildren(opt("current", t("f.current")), opt("all", t("f.all")), ...state.model.sprints.map(s => opt(String(s.n), s.name)));
     fs.value = ui.sprint;
     const fo = $("f-owner");
-    fo.replaceChildren(opt("all", t("f.everyone")), ...state.model.team.map(m => opt(m.key, `${m.key} · ${m.name}`)));
+    fo.replaceChildren(opt("all", t("f.everyone")), ...state.model.team.map(m => opt(m.key, (m.key === m.name ? m.name : `${m.key} · ${m.name}`))));
     fo.value = ui.owner;
     $("f-epics").replaceChildren(...state.model.epics.map(e => {
       const ch = el("button", "chip" + (ui.epicsOff.has(e.key) ? " off" : ""));

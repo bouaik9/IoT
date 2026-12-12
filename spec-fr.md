@@ -77,8 +77,8 @@
 
 | Machine | Fait tourner |
 |---|---|
-| Ordinateur A | Simulation PC 1 (Wokwi dans VS Code) |
-| Ordinateur B | Simulation PC 2 (Wokwi dans VS Code) **+ serveur Fog** (Mosquitto + Node.js) |
+| Ordinateur A — Badr | Simulation PC 1 (Wokwi dans VS Code) |
+| Ordinateur B — Ayoub | Simulation PC 2 (Wokwi dans VS Code) **+ serveur Fog** (Mosquitto + Node.js) |
 | Téléphone | Application Expo Go, sur le **même Wi-Fi** que l'ordinateur B |
 
 > Le sujet prévoit un « PC (Fog & Cloud) » séparé. Avec 2 membres, nous l'hébergeons sur l'ordinateur B. L'architecture ne change pas : le serveur Fog est joint par son adresse IP, il peut donc être déplacé sur une troisième machine sans modifier le code.

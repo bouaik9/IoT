@@ -77,8 +77,8 @@
 
 | Machine | Runs |
 |---|---|
-| Laptop A | PC 1 simulation (Wokwi in VS Code) |
-| Laptop B | PC 2 simulation (Wokwi in VS Code) **+ Fog server** (Mosquitto + Node.js) |
+| Laptop A — Badr | PC 1 simulation (Wokwi in VS Code) |
+| Laptop B — Ayoub | PC 2 simulation (Wokwi in VS Code) **+ Fog server** (Mosquitto + Node.js) |
 | Phone | Expo Go app, on the **same Wi-Fi** as laptop B |
 
 > The subject lists "PC (Fog & Cloud)" as a separate machine. With 2 members, we co-host it on laptop B. The architecture does not change: the Fog server is reached by IP, so it can move to a third machine without code changes.

@@ -47,8 +47,10 @@
       }
       if (!line.startsWith("|") || /^\|\s*:?-/.test(line)) continue;
       const c = cells(line);
-      const isHeader = c[0] === "Key" || c[0] === "Clé";
-      if (section === "team" && c[0] && !isHeader) team.push({ key: c[0], name: c[1], focus: c[2] || "" });
+      const isHeader = ["Key", "Clé", "Member", "Membre"].includes(c[0]);
+      // Team table: "| Member | Focus |" (key = name) or the older "| Key | Name | Focus |".
+      if (section === "team" && c[0] && !isHeader)
+        team.push(c.length >= 3 ? { key: c[0], name: c[1], focus: c[2] } : { key: c[0], name: c[0], focus: c[1] || "" });
       if (section === "epics" && c[0] && !isHeader) epics.push({ key: c[0], name: c[1] });
       if (section === "sprint" && TASK_ID.test(c[COL.id])) {
         const status = (c[COL.status] || "TODO").toUpperCase();

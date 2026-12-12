@@ -33,7 +33,7 @@ IoT systems are organised in layers, from the sensor up to the server:
 | Layer | What it is | In this project | Why |
 |---|---|---|---|
 | **Edge** | processing **on the device itself** | the ESP32 decides `≤ 50 cm ⇒ OCCUPEE` and drives its LEDs; PC 2 computes the free count for its LCD | instant reaction, keeps working if the network fails, sends a *decision* (small) instead of raw measurements |
-| **Fog** | a **local** server close to the devices (same building / network) | laptop B: Mosquitto + Node.js bridge | low latency, works without internet, gathers all devices into one consolidated state, relays commands |
+| **Fog** | a **local** server close to the devices (same building / network) | laptop B (Ayoub): Mosquitto + Node.js bridge | low latency, works without internet, gathers all devices into one consolidated state, relays commands |
 | **Cloud** | **remote** servers (data centre) for storage and global access | REST API + SQLite history — run locally on the Fog PC here, as the subject allows | long-term storage, statistics, access from anywhere |
 
 ### 2. Polling vs push
@@ -54,7 +54,7 @@ PC 1 ──publish──►  parking/spaces/P01/state  ──►  BROKER  ──
 
 | Term | Meaning | Example in the project |
 |---|---|---|
-| **Broker** | the server that receives every message and forwards it to the subscribers of its topic | Mosquitto on laptop B, port 1883 |
+| **Broker** | the server that receives every message and forwards it to the subscribers of its topic | Mosquitto on laptop B (Ayoub), port 1883 |
 | **Client** | anything connected to the broker (publishes and/or subscribes) | PC 1, PC 2, the Fog bridge, `mosquitto_sub` |
 | **Topic** | the "address" of a message, levels separated by `/` | `parking/spaces/P01/state` |
 | **Wildcards** | `+` = exactly one level, `#` = everything below | `parking/spaces/+/state` (both spaces) · `parking/#` (all) |
@@ -84,7 +84,7 @@ The word has two meanings in this project:
    ```
 2. **Broker bridge (Mosquitto feature, fallback plan):** one Mosquitto broker forwards selected topics to another broker. If a simulated ESP32 can only reach *its own* computer, each laptop runs a local Mosquitto bridged to the Fog broker:
    ```
-   ESP32 (laptop A) → Mosquitto A ══bridge parking/#══► Mosquitto B (Fog)
+   ESP32 (laptop A, Badr) → Mosquitto A ══bridge parking/#══► Mosquitto B (Fog)
    ```
 
 ### 7. Gateway (Wokwi)
