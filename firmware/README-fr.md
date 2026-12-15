@@ -5,7 +5,7 @@
 | Dossier | Sprint | Tâche(s) | Contenu |
 |---|---|---|---|
 | `spike-mqtt/` | 1 | SP-11 | test de connectivité : un ESP32 simulé dans Wokwi peut-il joindre notre broker Mosquitto ? |
-| `pc1-places/` | 1 | SP-13 → SP-15 | PC 1 : 2 × HC-SR04 + 4 LED, publie l'état des places en MQTT |
+| [`pc1-places/`](pc1-places/) ✓ | 1 | SP-13 → SP-15 | PC 1 : 2 × HC-SR04 + 4 LED, publie l'état des places en MQTT |
 | `pc2-access/` | 2 | SP-22 → SP-25 | PC 2 : barrière (servo) + LCD1602 + LED globales, s'abonne à l'état des places |
 
 Chaque dossier est un projet PlatformIO autonome : ouvrez **ce dossier** dans VS Code, lancez `pio run`, puis `F1` → **Wokwi: Start Simulator**.
