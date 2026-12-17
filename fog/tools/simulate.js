@@ -50,7 +50,7 @@ pc2.on("connect", () => {
 pc2.on("message", (topic, payload) => {
   const cmd = JSON.parse(payload.toString());
   barrierOpen = cmd.action === "OUVRIR";
-  publishBarrier("mobile");
+  publishBarrier(cmd.source || "mobile");
   if (barrierOpen) setTimeout(() => { barrierOpen = false; publishBarrier("auto"); }, 5000);
 });
 

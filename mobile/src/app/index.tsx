@@ -2,13 +2,15 @@ import { useState } from "react";
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import BarrierButton from "../../components/BarrierButton";
 import ParkingSpotRow from "../../components/ParkingSpotRow";
 import StatCard from "../../components/StatCard";
+import StatusPanel from "../../components/StatusPanel";
 import { useParkingSocket } from "../../hooks/useParkingSocket";
 
 export default function Index() {
   // Données en direct poussées par le serveur Fog (SP-18) — plus de PARKING_DATA
-  const state = useParkingSocket();
+  const { state, connected, sendCommand } = useParkingSocket();
   const [query, setQuery] = useState("");
 
   // Statistiques calculées par le serveur Fog (Zone 3)
@@ -48,6 +50,9 @@ export default function Index() {
           <StatCard label="Occupées" value={occupees} backgroundColor="#FEE2E2" />
         </View>
 
+        {/* Nouvelle zone d'état (SP-28) : barrière, parking complet ou non, connexion */}
+        <StatusPanel state={state} connected={connected} />
+
         {/* Zone 4 : Liste des places (flex: 1 → occupe l'espace restant et défile) */}
         <View style={styles.listZone}>
           <Text style={styles.listTitle}>Places proches de vous</Text>
@@ -69,12 +74,7 @@ export default function Index() {
           >
             <Text style={styles.primaryButtonText}>Voir sur la carte</Text>
           </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-            onPress={() => Alert.alert("Smart Parking", "Remplacé par « Ouvrir la barrière » au SP-29")}
-          >
-            <Text style={styles.secondaryButtonText}>Simuler changement statut P01</Text>
-          </Pressable>
+          <BarrierButton connected={connected} onOpen={() => sendCommand("OUVRIR")} />
         </View>
       </View>
     </SafeAreaView>
@@ -120,7 +120,5 @@ const styles = StyleSheet.create({
   actionsZone: { gap: 10 },
   primaryButton: { backgroundColor: "#0066FF", borderRadius: 12, padding: 14, alignItems: "center" },
   primaryButtonText: { color: "#FFFFFF", fontWeight: "bold", fontSize: 15 },
-  secondaryButton: { borderWidth: 1, borderColor: "#0066FF", borderRadius: 12, padding: 14, alignItems: "center" },
-  secondaryButtonText: { color: "#0066FF", fontWeight: "600", fontSize: 14 },
   pressed: { opacity: 0.7 },
 });

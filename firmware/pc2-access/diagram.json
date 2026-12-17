@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "author": "Smart Parking - PC 2 (access node)",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-lcd1602", "id": "lcd", "top": -150, "left": 120, "attrs": { "pins": "i2c" } },
+    { "type": "wokwi-servo", "id": "servo", "top": 120, "left": 220, "attrs": {} },
+    { "type": "wokwi-led", "id": "ledg", "top": 10, "left": -180, "attrs": { "color": "green", "label": "NON COMPLET" } },
+    { "type": "wokwi-led", "id": "ledr", "top": 80, "left": -180, "attrs": { "color": "red", "label": "COMPLET" } },
+    { "type": "wokwi-resistor", "id": "rg", "top": 40, "left": -110, "attrs": { "value": "1000" } },
+    { "type": "wokwi-resistor", "id": "rr", "top": 110, "left": -110, "attrs": { "value": "1000" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "lcd:GND", "esp:GND.2", "black", [] ],
+    [ "lcd:VCC", "esp:5V", "red", [] ],
+    [ "lcd:SDA", "esp:21", "green", [] ],
+    [ "lcd:SCL", "esp:22", "blue", [] ],
+    [ "servo:GND", "esp:GND.3", "black", [] ],
+    [ "servo:V+", "esp:5V", "red", [] ],
+    [ "servo:PWM", "esp:13", "orange", [] ],
+    [ "esp:26", "rg:1", "green", [] ],
+    [ "rg:2", "ledg:A", "green", [] ],
+    [ "ledg:C", "esp:GND.1", "black", [] ],
+    [ "esp:27", "rr:1", "red", [] ],
+    [ "rr:2", "ledr:A", "red", [] ],
+    [ "ledr:C", "esp:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}

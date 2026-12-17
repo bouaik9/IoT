@@ -1,17 +1,22 @@
-// WebSocket side of the Fog server (SP-17): pushes the state to the phones.
+// WebSocket side of the Fog server: pushes the state to the phones (SP-17)
+// and receives the barrier commands (SP-26).
 //   - when an app connects   → send the full state once
 //   - when the state changes → send the full state to every connected app
-// Message format (spec §7.3):  {"type":"state","data":<getState()>}
+//   - command from the app   → publish it on MQTT, answer with an ack
+// Message formats: spec §7.3.
 
 import { WebSocketServer } from "ws";
 import { getState, onChange } from "./state.js";
+import { sendBarrierCommand } from "./mqttBridge.js";
 
-export function startWebSocket(port) {
-  const wss = new WebSocketServer({ port, path: "/ws" });   // listens on every interface (LAN)
+export function startWebSocket(server) {
+  const wss = new WebSocketServer({ server, path: "/ws" });   // same port as the REST API
 
   wss.on("connection", (ws, req) => {
     console.log(`[ws] app connected from ${req.socket.remoteAddress} (${wss.clients.size} connected)`);
     ws.send(JSON.stringify({ type: "state", data: getState() }));
+
+    ws.on("message", data => handleMessage(ws, data.toString()));
     ws.on("close", () => console.log(`[ws] app disconnected (${wss.clients.size} connected)`));
   });
 
@@ -21,6 +26,18 @@ export function startWebSocket(port) {
       if (client.readyState === client.OPEN) client.send(message);
     });
   });
+}
 
-  console.log(`[ws] WebSocket server on ws://<this-laptop-ip>:${port}/ws`);
+// {"type":"command","target":"barrier","action":"OUVRIR","reqId":"a1b2"}
+function handleMessage(ws, text) {
+  let msg;
+  try { msg = JSON.parse(text); } catch { return; }
+  if (msg.type !== "command" || msg.target !== "barrier") return;
+
+  const ack = (ok, error) => ws.send(JSON.stringify({ type: "ack", reqId: msg.reqId, ok, error }));
+
+  if (!["OUVRIR", "FERMER"].includes(msg.action)) return ack(false, "invalid action");
+  if (getState().devices.pc2 !== "online") return ack(false, "PC2 offline");
+
+  sendBarrierCommand(msg.action, "mobile", msg.reqId, err => ack(!err, err && err.message));
 }
