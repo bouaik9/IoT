@@ -1,77 +1,132 @@
-# fog/ — couche Fog : broker Mosquitto + passerelle Node.js
+# fog/ — Couche Fog : broker Mosquitto + serveur Node.js
 
 > 🇬🇧 [English version](README.md)
 
-| Chemin | Sprint | Contenu |
+Tourne sur l'**ordinateur B (Ayoub)**, branche `pc2`. Challenge I : pont MQTT ⇄ WebSocket, état consolidé, commande de la barrière, journal SQLite, API REST. Challenge II : comptes MQTT + ACL, jetons et rôles, règles de la barrière, contrôle des données, journal d'audit global.
+
+| Chemin | Tâche | Contenu |
 |---|---|---|
-| `mosquitto/mosquitto.conf` | 1 (SP-12) | configuration du broker : port 1883 sur toutes les interfaces, anonyme, journaux dans le terminal |
-| `docker-compose.yml` | 1 (SP-12) | lance le même broker dans Docker |
-| `package.json` | 1 (SP-16 ✓) | projet Node.js, une seule dépendance : `mqtt` |
-| `src/state.js` | 1 (SP-16 ✓) | l'état consolidé (spec §7.2) et ses compteurs |
-| `src/mqttBridge.js` | 1 (SP-16 ✓) | écoute les objets en MQTT et met à jour l'état |
-| `src/wsServer.js` | 1 (SP-17 ✓) | serveur WebSocket `ws://<ip-ordinateur>:3000/ws` : envoie l'état quand une application se connecte, puis à chaque changement |
-| `src/index.js` | 1 (SP-16 ✓) | démarre tout, affiche l'état à chaque changement |
-| `tools/simulate.js` | 1 (SP-16 ✓) | faux PC 1 + PC 2, pour essayer sans les ESP32 |
-| *(à venir)* | 2 (SP-26, SP-27) | commande de la barrière, journal SQLite + API REST |
+| `mosquitto/mosquitto.conf` | SP-12, SP-40 | port 1883 sur toutes les interfaces, **pas d'anonyme**, `password_file` + `acl_file`, journal dans le terminal **et** dans `mosquitto/log/mosquitto.log` |
+| `mosquitto/acl` | SP-40 | qui peut lire / écrire quel topic (spec §15.1) — versionné |
+| `mosquitto/passwd` | SP-40 | empreintes des mots de passe, **générées** par `npm run users` — ignoré par git |
+| `docker-compose.yml` | SP-12 | lance le broker dans Docker avec ce dossier monté |
+| `.env.example` → `.env` | SP-40, SP-43 | mots de passe MQTT, jetons de l'application, capacité — `.env` est ignoré par git |
+| `src/config.js` | SP-43 | lit `.env` |
+| `src/state.js` | SP-16 | l'état consolidé (spec §7.2) et ses compteurs |
+| `src/mqttBridge.js` | SP-16, SP-26, SP-45, SP-46 | se connecte avec le compte `fog` (avec son propre Last Will), contrôle chaque message des objets, met à jour l'état et l'audit, envoie les commandes de la barrière et attend la réponse de PC 2 |
+| `src/rules.js` | SP-44, SP-45 | **toutes les règles de sécurité dans un seul fichier** : bornes / cohérence des données, rebond, contrôles des commandes (rôle, anti-rafale, blocage capacité) |
+| `src/barrier.js` | SP-26, SP-44 | la chaîne de traitement d'une commande, commune au WebSocket et au REST : contrôles → PC 2 en ligne → publication → délai de 3 s → accusé |
+| `src/wsServer.js` | SP-17, SP-43 | WebSocket `ws://<ip>:3000/ws?token=…` : jeton → rôle, envoi de l'état, commandes, audit pour l'admin uniquement |
+| `src/api.js` | SP-27, SP-43 | API REST avec `Authorization: Bearer <jeton>` |
+| `src/db.js` | SP-27, SP-46 | SQLite `data/parking.db` : tables `events` (Partie I) et `audit` (Partie II) |
+| `src/audit.js` | SP-46 | `audit({...})` = enregistrement SQLite + affichage + envoi aux applications admin |
+| `src/brokerLog.js` | SP-46 | lit le journal de Mosquitto comme `tail -f` : connexions refusées et publications refusées deviennent des entrées d'audit |
+| `src/index.js` | — | démarre tout ; Ctrl+C écrit « arrêt du serveur Fog » dans l'audit |
+| `tools/make-users.js` | SP-40 | `npm run users` : `.env` → `mosquitto/passwd` (même format d'empreinte que `mosquitto_passwd`) |
+| `tools/simulate.js` | SP-16 | faux PC 1 + PC 2 (comptes `pc1` / `pc2`) |
+| `tools/scenarios.js` | SP-52 | `npm run scenarios` : joue les attaques du Challenge II et vérifie qu'elles sont bloquées |
 
-## Démarrer le broker — choisir UNE option
+## 1. Première installation (une fois)
 
-### Option A — Docker (sans sudo ; testée)
 ```bash
-docker compose -f fog/docker-compose.yml up -d     # démarrer en arrière-plan
-docker logs -f sp-mosquitto                        # suivre les connexions (Ctrl+C pour arrêter le suivi)
-docker compose -f fog/docker-compose.yml down      # arrêter
+cd fog
+npm install
+cp .env.example .env        # puis modifiez .env : une vraie valeur partout où il y a "change-me"
+npm run users               # écrit mosquitto/passwd à partir des mots de passe de .env
 ```
-Les clients MQTT sont dans le conteneur :
+- Donnez à **Badr** la valeur de `MQTT_PASS_PC1` en privé (pas par git) : elle va dans `firmware/pc1-places/include/secrets.h` sur son ordinateur.
+- `MQTT_PASS_PC2` va dans `firmware/pc2-access/include/secrets.h` (cet ordinateur).
+- `CLIENT_TOKEN` va dans `mobile/.env`. `ADMIN_TOKEN` est saisi dans l'écran admin de l'application.
+- Mot de passe changé ? Relancez `npm run users` et redémarrez le broker.
+
+## 2. Démarrer le broker
+
+### Option A — Docker (testée)
 ```bash
-docker exec sp-mosquitto mosquitto_sub -v -t 'parking/#'
-docker exec sp-mosquitto mosquitto_pub -t parking/test -m hello
+docker compose -f fog/docker-compose.yml up -d --force-recreate    # depuis la racine du dépôt
+docker logs -f sp-mosquitto                                        # suivre (Ctrl+C pour arrêter de suivre)
+docker compose -f fog/docker-compose.yml down                      # arrêter
 ```
+Le conteneur tourne avec votre utilisateur (uid 1000 par défaut ; autre uid : `UID=$(id -u) GID=$(id -g) docker compose …`), donc le Fog peut lire `mosquitto/log/mosquitto.log`.
+
+> **Vous venez du Challenge I ?** L'ancien conteneur était anonyme. Recréez-le avec `--force-recreate` (ci-dessus), sinon il garde l'ancienne configuration.
 
 ### Option B — installation native (Linux)
 ```bash
 sudo apt install mosquitto mosquitto-clients
-sudo systemctl stop mosquitto        # le service système n'écoute que sur localhost
-mosquitto -c fog/mosquitto/mosquitto.conf -v
+sudo systemctl stop mosquitto        # le service système n'écoute que localhost
 ```
-Windows : installer depuis https://mosquitto.org/download, puis `mosquitto -c fog\mosquitto\mosquitto.conf -v` et autoriser le port TCP 1883 dans le pare-feu.
+Remplacez les trois chemins de `mosquitto/mosquitto.conf` (`/mosquitto/config/…`, `/mosquitto/log/…`) par les vrais chemins de `fog/mosquitto/`, puis `mosquitto -c fog/mosquitto/mosquitto.conf -v`. Windows : autorisez TCP 1883 dans le pare-feu.
 
-## Vérifier que ça fonctionne
+### Vérifier
+Chaque client doit maintenant s'authentifier. Utilisez le compte en lecture seule `observer` (mot de passe `MQTT_PASS_OBSERVER`) :
 ```bash
-mosquitto_sub -v -t 'parking/#'                    # terminal 1 (ou la version docker exec)
-mosquitto_pub -t parking/test -m hello             # terminal 2 → « parking/test hello » dans le terminal 1
+docker exec sp-mosquitto mosquitto_sub -u observer -P '<mot de passe observer>' -v -t 'parking/#'
+docker exec sp-mosquitto mosquitto_pub -t parking/test -m hello      # → "not authorised" (anonyme refusé)
 ```
-Depuis l'**autre ordinateur** (remplacer par l'IP de cet ordinateur, `hostname -I`) :
-```bash
-mosquitto_sub -h 192.168.x.x -v -t 'parking/#'
-```
+Depuis l'autre ordinateur : `mosquitto_sub -h <ip-de-cet-ordinateur> -u observer -P '…' -v -t 'parking/#'`.
 
-**Vérifié le 2026-12-11 (Docker) :** publication/abonnement ✓ · état QoS 1 retenu reçu par un abonné arrivé après coup ✓ · broker joignable via l'IP du réseau local ✓.
+## 3. Lancer le serveur Fog
 
-## Lancer le serveur Fog (SP-16)
-
-Le broker doit être démarré avant (voir plus haut).
 ```bash
 cd fog
-npm install          # une fois
 npm start            # ou : npm run dev  (redémarre à chaque enregistrement)
 ```
-Il affiche une ligne à chaque changement d'état :
 ```
+[audit] CONNEXION              FOG     fog — démarrage du serveur Fog
+[broker-log] reading …/fog/mosquitto/log/mosquitto.log
+[mqtt] connected to mqtt://localhost:1883 as fog
+[audit] CONNEXION              PC1     ESP32 PC1 — en ligne
 [state] P01 OCCUPEE · P02 LIBRE | libres 1/2 | barrière FERMEE | pc1 online · pc2 online
 ```
-Broker sur une autre machine : `MQTT_URL=mqtt://192.168.x.x:1883 npm start`.
+- Sans ESP32 : `npm run simulate` dans un second terminal (touches `1` / `2` : basculer une place, `b` : la barrière, Ctrl+C = panne → Last Will). Ne le lancez pas en même temps que les vrais ESP32 (mêmes identifiants client).
+- Broker sur une autre machine : modifiez `MQTT_URL` dans `.env`.
 
-### Essayer sans les ESP32
-Dans un second terminal :
+## 4. API REST
+
+Chaque route exige `Authorization: Bearer <jeton>`.
 ```bash
-cd fog
-npm run simulate     # touches : 1 / 2 bascule P01 / P02 · b ouvre/ferme la barrière · Ctrl+C arrêter
+source .env     # charge CLIENT_TOKEN et ADMIN_TOKEN dans ce terminal
+curl -H "Authorization: Bearer $CLIENT_TOKEN" localhost:3000/api/state
+curl -H "Authorization: Bearer $CLIENT_TOKEN" "localhost:3000/api/events?limit=10"
+curl -H "Authorization: Bearer $CLIENT_TOKEN" localhost:3000/api/stats
+curl -H "Authorization: Bearer $ADMIN_TOKEN"  "localhost:3000/api/audit?categorie=TENTATIVE&source=PC1"
+curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" "localhost:3000/api/barrier/open?motif=URGENCE"
+curl localhost:3000/api/state                        # → 401, et une ligne ERREUR dans l'audit
+curl -H "Authorization: Bearer $CLIENT_TOKEN" localhost:3000/api/audit   # → 403 (client), TENTATIVE DENIED
 ```
-Le simulateur publie exactement ce que PC 1 et PC 2 publieront. Quand on l'arrête avec Ctrl+C, le broker publie leur Last Will : le Fog affiche `pc1 offline` et les deux places HORS LIGNE.
 
-### Fonctionnement
+## 5. Scénarios de sécurité (démo du Challenge II)
+
+Broker + Fog lancés (simulateur facultatif) :
+```bash
+npm run scenarios
 ```
-message MQTT ──► mqttBridge.js ──► state.js ──► onChange ──► journal + wsServer.js ──► téléphones
-"parking/spaces/P01/state"   split("/")    updatePlace("P01", {...})   getState()
 ```
+✓ S1  MQTT anonyme — Connection refused: Not authorized
+✓ S1b mauvais mot de passe — Connection refused: Not authorized
+✓ S2  pc1 publie parking/barrier/cmd — broker: Publish error: Not authorized
+✓ S8  données fausses publiées — 3 messages envoyés → voir l'audit : 3 × TENTATIVE ANOMALIE
+✓ WS  sans jeton — fermé avec le code 4001
+✓ WS  jeton invalide — fermé avec le code 4001
+✓ S9  client demande l'audit (WS) — rôle client, réponse DENIED, audit reçu : false
+✓ S9  client demande l'audit (REST) — HTTP 403
+✓ S7  3 commandes d'affilée — réponses : OK, RATE_LIMITED, RATE_LIMITED
+```
+Ouvrez ensuite l'écran admin de l'application : chaque tentative est dans le journal d'audit. (S7 affiche `OFFLINE` au lieu de `OK` pour la première commande quand PC 2 ne tourne pas ; la 2e et la 3e restent `RATE_LIMITED`.)
+
+## 6. Fonctionnement
+
+```
+             ┌────────── rules.js (bornes, cohérence, rebond) ──────────┐
+message MQTT ─► mqttBridge.js ──ok──► state.js ──► onChange ──► wsServer.js ──► téléphones
+                     │ rejeté                                       ▲  │ commande
+                     ▼                                              │  ▼
+journal Mosquitto ─► brokerLog.js ──► audit.js ──► SQLite + console + applications admin
+                                           ▲
+                        barrier.js ────────┘  rôle · anti-rafale · capacité · PC 2 en ligne · délai 3 s
+```
+
+**Contrôles d'une commande de la barrière (dans cet ordre, spec §16.2) :** bien formée → rôle (`URGENCE` et `FERMER` = admin) → 1 commande / 3 s par connexion → entrée refusée si `occupees ≥ CAPACITE_TOTALE` (sortie et urgence toujours autorisées) → PC 2 en ligne → PC 2 répond en moins de 3 s.
+
+**Vérifié le 2026-12-17** (broker de test dans Docker avec ce même dossier `mosquitto/`, simulateur, Chrome sans interface exécutant la version web de l'application) : les 9 scénarios ✓ ; blocage capacité (entrée client refusée si complet, sortie OK, urgence admin OK) ✓ ; `FERMER` par un client → DENIED ✓ ; panne de PC 2 → `COUPURE` (LWT) et commande → `OFFLINE` ✓ ; PC 2 en ligne mais muet → `TIMEOUT` ✓ ; Ctrl+C sur le Fog → « arrêt » ✓ ; REST 401 / 403 ✓ ; audit envoyé en direct à l'application admin et filtré par type + source ✓.

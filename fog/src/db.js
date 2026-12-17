@@ -1,5 +1,6 @@
-// SQLite log of every state change received over MQTT (spec §7.5, SP-27).
-// File: fog/data/parking.db (created automatically, not committed).
+// SQLite database (file fog/data/parking.db, created automatically, not committed).
+//   events = every state change received over MQTT (spec §7.5, SP-27)
+//   audit  = the global audit log of Challenge II (spec §17, SP-46)
 
 import Database from "better-sqlite3";
 import fs from "node:fs";
@@ -15,7 +16,17 @@ db.exec(`
     topic TEXT NOT NULL,
     subject TEXT,              -- P01 / P02 / barrier / pc1 / pc2
     value TEXT NOT NULL        -- OCCUPEE / LIBRE / OUVERTE / FERMEE / online / offline
-  )
+  );
+  CREATE TABLE IF NOT EXISTS audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,          -- ISO time of the event
+    categorie TEXT NOT NULL,   -- CONNEXION / COUPURE / TENTATIVE / ERREUR
+    resultat TEXT,             -- OK / DENIED / RATE_LIMITED / ANOMALIE / '' (spec §17.1)
+    source TEXT NOT NULL,      -- PC1 / PC2 / FOG / MOBILE / INCONNU
+    objet TEXT NOT NULL,       -- "HC-SR04 P01", "servo barriere", "app 192.168.1.30 (client)"...
+    typeObjet TEXT NOT NULL,   -- capteur / actionneur / broker / serveur Fog / client mobile
+    message TEXT NOT NULL
+  );
 `);
 
 const insert = db.prepare("INSERT INTO events (ts, topic, subject, value) VALUES (?, ?, ?, ?)");
@@ -51,4 +62,22 @@ export function stats() {
 
   const ouvertures = rows.filter(r => r.subject === "barrier" && r.value === "OUVERTE").length;
   return { date: today, occupationPercent: occupation, ouverturesBarriere: ouvertures };
+}
+
+// ---------- Audit (Challenge II) ----------
+const insertAudit = db.prepare(`INSERT INTO audit (ts, categorie, resultat, source, objet, typeObjet, message)
+                                VALUES (@ts, @categorie, @resultat, @source, @objet, @typeObjet, @message)`);
+
+export function saveAudit(entry) {
+  const id = insertAudit.run(entry).lastInsertRowid;
+  return { id: Number(id), ...entry };
+}
+
+// Last entries, newest first, optionally filtered:  readAudit({ categorie: "TENTATIVE", source: "PC1" })
+export function readAudit({ categorie, source, limit = 200 } = {}) {
+  return db.prepare(`SELECT * FROM audit
+                     WHERE (@categorie IS NULL OR categorie = @categorie)
+                       AND (@source IS NULL OR source = @source)
+                     ORDER BY ts DESC, id DESC LIMIT @limit`)
+    .all({ categorie: categorie || null, source: source || null, limit: Math.min(Number(limit) || 200, 1000) });
 }

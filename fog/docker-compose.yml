@@ -1,5 +1,6 @@
 # Mosquitto broker in Docker — alternative to a native install (no sudo needed
 # if your user is in the "docker" group).
+#   first:  cp .env.example .env  (change the values)  then  npm run users
 #   start:  docker compose -f fog/docker-compose.yml up -d
 #   logs:   docker logs -f sp-mosquitto
 #   stop:   docker compose -f fog/docker-compose.yml down
@@ -7,8 +8,13 @@ services:
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: sp-mosquitto
+    # Run as your own user, so the log file stays readable by the Fog and the
+    # container does not change the owner of the files in this folder.
+    user: "${UID:-1000}:${GID:-1000}"
+    command: mosquitto -c /mosquitto/config/mosquitto.conf
     ports:
       - "1883:1883"
     volumes:
-      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto:/mosquitto/config:ro       # mosquitto.conf, acl, passwd
+      - ./mosquitto/log:/mosquitto/log         # mosquitto.log (read by the Fog)
     restart: unless-stopped

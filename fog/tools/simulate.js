@@ -1,21 +1,32 @@
 // Fake PC 1 + PC 2, to try the Fog server without the ESP32s.
-// They publish exactly what the real firmware will publish (spec §6).
+// They publish exactly what the real firmware publishes (spec §6), and log in with
+// the pc1 / pc2 accounts of fog/.env (Challenge II, spec §15.1).
 //
 //   npm run simulate
 //   keys:  1 = toggle P01   2 = toggle P02   b = open/close barrier
 //          Ctrl+C = stop without saying goodbye → the broker publishes the Last Will "offline"
+// Don't run it together with the real ESP32s: it uses the same client ids (sp-pc1, sp-pc2).
 
 import mqtt from "mqtt";
+import { config } from "../src/config.js";
 
-const URL = process.env.MQTT_URL || "mqtt://localhost:1883";
 const RETAINED = { qos: 1, retain: true };
 
-// One MQTT client per device, each with its own Last Will.
-const pc1 = mqtt.connect(URL, { will: { topic: "parking/devices/pc1/status", payload: "offline", ...RETAINED } });
-const pc2 = mqtt.connect(URL, { will: { topic: "parking/devices/pc2/status", payload: "offline", ...RETAINED } });
+// One MQTT client per device, each with its own account and Last Will.
+const pc1 = mqtt.connect(config.mqttUrl, {
+  clientId: "sp-pc1", username: "pc1", password: config.mqttPasswords.pc1,
+  will: { topic: "parking/devices/pc1/status", payload: "offline", ...RETAINED },
+});
+const pc2 = mqtt.connect(config.mqttUrl, {
+  clientId: "sp-pc2", username: "pc2", password: config.mqttPasswords.pc2,
+  will: { topic: "parking/devices/pc2/status", payload: "offline", ...RETAINED },
+});
+pc1.on("error", err => console.log(`[pc1] ${err.message}`));
+pc2.on("error", err => console.log(`[pc2] ${err.message}`));
 
 const occupied = { P01: false, P02: false };
 let barrierOpen = false;
+let closeTimer;
 
 function publishPlace(id) {
   const msg = {
@@ -31,7 +42,7 @@ function publishPlace(id) {
 function publishBarrier(source) {
   const msg = { etat: barrierOpen ? "OUVERTE" : "FERMEE", source };
   pc2.publish("parking/barrier/state", JSON.stringify(msg), RETAINED);
-  console.log(`[pc2] barrier ${msg.etat}`);
+  console.log(`[pc2] barrier ${msg.etat} (${source})`);
 }
 
 pc1.on("connect", () => {
@@ -43,19 +54,27 @@ pc1.on("connect", () => {
 pc2.on("connect", () => {
   pc2.publish("parking/devices/pc2/status", "online", RETAINED);
   publishBarrier("boot");
-  pc2.subscribe("parking/barrier/cmd", { qos: 1 });     // commands from the Fog (SP-26)
+  pc2.subscribe("parking/barrier/cmd", { qos: 1 });     // commands from the Fog
 });
 
-// PC 2 obeys {"action":"OUVRIR"} / {"action":"FERMER"} and closes by itself after 5 s.
+// PC 2 obeys {"action":"OUVRIR","motif":"ENTREE"} / {"action":"FERMER"} and closes by itself after 5 s.
+// Edge guard (like the real PC 2): no entry when both spaces are occupied.
 pc2.on("message", (topic, payload) => {
   const cmd = JSON.parse(payload.toString());
+  const full = occupied.P01 && occupied.P02;
+  if (cmd.action === "OUVRIR" && (cmd.motif || "ENTREE") === "ENTREE" && full) {
+    barrierOpen = false;
+    publishBarrier("refus");
+    return;
+  }
   barrierOpen = cmd.action === "OUVRIR";
   publishBarrier(cmd.source || "mobile");
-  if (barrierOpen) setTimeout(() => { barrierOpen = false; publishBarrier("auto"); }, 5000);
+  clearTimeout(closeTimer);
+  if (barrierOpen) closeTimer = setTimeout(() => { barrierOpen = false; publishBarrier("auto"); }, 5000);
 });
 
 // Keyboard
-process.stdin.setRawMode(true);
+if (process.stdin.isTTY) process.stdin.setRawMode(true);
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", key => {
   if (key === "1") { occupied.P01 = !occupied.P01; publishPlace("P01"); }

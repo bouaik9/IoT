@@ -1,0 +1,28 @@
+# Smart Parking — who may read / write which topic (spec §15.1, Challenge II).
+# Anything not listed is refused. "write" does not include "read".
+# A refused publish is dropped by the broker and written in its log ("Denied PUBLISH"),
+# which the Fog reads to fill the audit log.
+
+# PC 1 — spaces node: publishes the spaces, its status and its local log. Reads nothing.
+user pc1
+topic write parking/spaces/+/state
+topic write parking/devices/pc1/status
+topic write parking/logs/pc1
+
+# PC 2 — access node: reads the spaces and the commands, publishes the barrier.
+user pc2
+topic read parking/spaces/+/state
+topic read parking/barrier/cmd
+topic write parking/barrier/state
+topic write parking/devices/pc2/status
+topic write parking/logs/pc2
+
+# Fog server: reads everything, is the ONLY one allowed to send a barrier command.
+user fog
+topic read parking/#
+topic write parking/barrier/cmd
+topic write parking/devices/fog/status
+
+# Humans debugging with mosquitto_sub: read only.
+user observer
+topic read parking/#

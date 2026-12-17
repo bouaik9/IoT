@@ -1,16 +1,21 @@
+import { Link } from "expo-router";
 import { useState } from "react";
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import BarrierButton from "../../components/BarrierButton";
+import BarrierControls from "../../components/BarrierControls";
 import ParkingSpotRow from "../../components/ParkingSpotRow";
 import StatCard from "../../components/StatCard";
 import StatusPanel from "../../components/StatusPanel";
+import { CLIENT_TOKEN } from "../../config";
 import { useParkingSocket } from "../../hooks/useParkingSocket";
 
+// Vue CLIENT (Challenge II §18.2) : état temps réel + barrière (entrée / sortie).
+// Aucun accès au journal d'audit : il est réservé à l'écran admin, et le Fog le refuse au rôle client.
 export default function Index() {
-  // Données en direct poussées par le serveur Fog (SP-18) — plus de PARKING_DATA
-  const { state, connected, sendCommand } = useParkingSocket();
+  // Données en direct poussées par le serveur Fog (SP-18) — plus de PARKING_DATA.
+  // Le jeton client vient de mobile/.env (jamais écrit dans le code).
+  const { state, status, connected, sendCommand } = useParkingSocket(CLIENT_TOKEN);
   const [query, setQuery] = useState("");
 
   // Statistiques calculées par le serveur Fog (Zone 3)
@@ -28,7 +33,13 @@ export default function Index() {
       <View style={styles.mainContainer}>
         {/* Zone 1 : En-tête */}
         <View style={styles.headerZone}>
-          <Text style={styles.headerText}>Smart Parking</Text>
+          <View style={styles.headerRow}>
+            <Text style={styles.headerText}>Smart Parking</Text>
+            <View style={styles.links}>
+              <Link href="/journal" style={styles.link}>Journal</Link>
+              <Link href="/admin" style={styles.link}>Admin</Link>
+            </View>
+          </View>
           <Text style={styles.subtitle}>Campus FSTE · Places à proximité</Text>
         </View>
 
@@ -51,7 +62,7 @@ export default function Index() {
         </View>
 
         {/* Nouvelle zone d'état (SP-28) : barrière, parking complet ou non, connexion */}
-        <StatusPanel state={state} connected={connected} />
+        <StatusPanel state={state} status={status} />
 
         {/* Zone 4 : Liste des places (flex: 1 → occupe l'espace restant et défile) */}
         <View style={styles.listZone}>
@@ -74,7 +85,14 @@ export default function Index() {
           >
             <Text style={styles.primaryButtonText}>Voir sur la carte</Text>
           </Pressable>
-          <BarrierButton connected={connected} onOpen={() => sendCommand("OUVRIR")} />
+          <BarrierControls
+            connected={connected}
+            send={sendCommand}
+            actions={[
+              { label: "Ouvrir la barrière", action: "OUVRIR", motif: "ENTREE" },
+              { label: "Sortie", action: "OUVRIR", motif: "SORTIE" },
+            ]}
+          />
         </View>
       </View>
     </SafeAreaView>
@@ -87,6 +105,9 @@ const styles = StyleSheet.create({
 
   // Zone 1
   headerZone: { gap: 2 },
+  headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  links: { flexDirection: "row", gap: 14 },
+  link: { fontSize: 13, color: "#0066FF", fontWeight: "600" },
   headerText: { fontSize: 24, fontWeight: "bold", color: "#032B59" },
   subtitle: { fontSize: 13, color: "#64748B" },
 
