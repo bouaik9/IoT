@@ -106,7 +106,7 @@ void setup() {
   connectWiFi();
   String mac = WiFi.macAddress();
   mac.replace(":", "");
-  clienclientIdtId = "sp-spike-" + mac.substring(6);
+  clientId = "sp-spike-" + mac.substring(6);
 
   mqtt.begin(MQTT_HOST, MQTT_PORT, net);
   mqtt.onMessage(onMessage);

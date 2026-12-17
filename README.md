@@ -194,8 +194,8 @@ Built during Sprints 1–3 (see [task.md](task.md)). Run instructions will be ad
 | MQTT broker ✓ | `fog/` | 1 | `docker compose -f fog/docker-compose.yml up -d` — or native: `mosquitto -c fog/mosquitto/mosquitto.conf -v` ([fog/README.md](fog/README.md)) |
 | SP-11 spike ✓ | `firmware/spike-mqtt/` | 1 | open folder → `pio run` → Wokwi ([procedure](docs/spikes/SP-11-wokwi-mqtt.md)) |
 | PC 1 — spaces node ✓ | `firmware/pc1-places/` | 1 | open the folder → `pio run` → Wokwi ([README](firmware/pc1-places/README.md)) |
-| Fog server (SP-16 ✓ MQTT → state) | `fog/` | 1–2 | `cd fog && npm install && npm start` — fake devices: `npm run simulate` ([fog/README.md](fog/README.md)) |
-| Mobile app | `mobile/` | 1–2 | `cd mobile && npm install && npx expo start` |
+| Fog server (SP-16 ✓ MQTT → state, SP-17 ✓ WebSocket) | `fog/` | 1–2 | `cd fog && npm install && npm start` — fake devices: `npm run simulate` ([fog/README.md](fog/README.md)) |
+| Mobile app (SP-18, SP-19 ✓ live data) | `mobile/` | 1–2 | `cd mobile && npx expo start` ([mobile/README.md](mobile/README.md)) |
 | PC 2 — access node | `firmware/pc2-access/` | 2 | open folder → `pio run` → Wokwi |
 
 **Quick MQTT check** (once Mosquitto is installed):

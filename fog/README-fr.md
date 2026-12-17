@@ -9,9 +9,10 @@
 | `package.json` | 1 (SP-16 ✓) | projet Node.js, une seule dépendance : `mqtt` |
 | `src/state.js` | 1 (SP-16 ✓) | l'état consolidé (spec §7.2) et ses compteurs |
 | `src/mqttBridge.js` | 1 (SP-16 ✓) | écoute les objets en MQTT et met à jour l'état |
+| `src/wsServer.js` | 1 (SP-17 ✓) | serveur WebSocket `ws://<ip-ordinateur>:3000/ws` : envoie l'état quand une application se connecte, puis à chaque changement |
 | `src/index.js` | 1 (SP-16 ✓) | démarre tout, affiche l'état à chaque changement |
 | `tools/simulate.js` | 1 (SP-16 ✓) | faux PC 1 + PC 2, pour essayer sans les ESP32 |
-| *(à venir)* | 1–2 (SP-17, SP-26, SP-27) | serveur WebSocket, commande de la barrière, journal SQLite + API REST |
+| *(à venir)* | 2 (SP-26, SP-27) | commande de la barrière, journal SQLite + API REST |
 
 ## Démarrer le broker — choisir UNE option
 
@@ -71,6 +72,6 @@ Le simulateur publie exactement ce que PC 1 et PC 2 publieront. Quand on l'arrê
 
 ### Fonctionnement
 ```
-message MQTT ──► mqttBridge.js ──► state.js ──► onChange ──► (journal maintenant, WebSocket au SP-17)
+message MQTT ──► mqttBridge.js ──► state.js ──► onChange ──► journal + wsServer.js ──► téléphones
 "parking/spaces/P01/state"   split("/")    updatePlace("P01", {...})   getState()
 ```

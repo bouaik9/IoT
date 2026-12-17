@@ -9,9 +9,10 @@
 | `package.json` | 1 (SP-16 ✓) | Node.js project, one dependency: `mqtt` |
 | `src/state.js` | 1 (SP-16 ✓) | the consolidated state (spec §7.2) and its counts |
 | `src/mqttBridge.js` | 1 (SP-16 ✓) | listens to the devices over MQTT and updates the state |
+| `src/wsServer.js` | 1 (SP-17 ✓) | WebSocket server `ws://<laptop-ip>:3000/ws`: sends the state when an app connects, then on every change |
 | `src/index.js` | 1 (SP-16 ✓) | starts everything, prints the state on each change |
 | `tools/simulate.js` | 1 (SP-16 ✓) | fake PC 1 + PC 2, to try without the ESP32s |
-| *(next)* | 1–2 (SP-17, SP-26, SP-27) | WebSocket server, barrier command, SQLite log + REST API |
+| *(next)* | 2 (SP-26, SP-27) | barrier command, SQLite log + REST API |
 
 ## Start the broker — pick ONE option
 
@@ -71,6 +72,6 @@ The simulator publishes exactly what PC 1 and PC 2 will publish. When you stop i
 
 ### How it works
 ```
-MQTT message ──► mqttBridge.js ──► state.js ──► onChange ──► (log now, WebSocket in SP-17)
+MQTT message ──► mqttBridge.js ──► state.js ──► onChange ──► log + wsServer.js ──► phones
 "parking/spaces/P01/state"   split("/")    updatePlace("P01", {...})   getState()
 ```

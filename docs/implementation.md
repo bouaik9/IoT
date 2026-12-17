@@ -20,6 +20,8 @@ _Last updated: 2026-12-11_
 | SP-12 | Mosquitto broker (`fog/`) | DONE | pub/sub ✓, retained QoS 1 ✓, LAN access ✓ (Docker) |
 | SP-13–15 | PC 1 spaces node (`firmware/pc1-places/`) | REVIEW | `pio run` ✓, run in Wokwi ☐ |
 | SP-16 | Fog: Node.js project, MQTT subscriber, consolidated state (`fog/src/`) | DONE | run with a temporary broker ✓ (changes, COMPLET, offline, invalid message) |
+| SP-17 | Fog: WebSocket server (`fog/src/wsServer.js`) | DONE | state on connect ✓, push on change ✓ |
+| SP-18, SP-19 | App: `useParkingSocket` hook + live data (`mobile/`) | REVIEW | web build in Chrome ✓ (live update, Hors ligne, auto-reconnect), Expo Go on phone ☐ |
 
 ✓ = done · ☐ = still to do by the team (needs the Wokwi window or a phone)
 
@@ -151,6 +153,21 @@ Kept deliberately simple (educational prototype, no production concerns).
 - **SP-15 MQTT** (`256dpi/MQTT`): Last Will `parking/devices/pc1/status = offline` (retained, QoS 1); on every (re)connection publishes `online` and **republishes both states**; publishes `parking/spaces/<id>/state` **only on change** (QoS 1, retained) with the TP2 JSON shape; reconnects every 3 s, and the LEDs keep working without the broker (Edge).
 - **Verified:** `pio run` → SUCCESS (RAM 15 %, flash 73 %).
 - **To do:** run in Wokwi with the broker and the Fog server (checklist in the README), then set SP-13 → SP-15 to DONE. The broker address (`MQTT_HOST`) follows the SP-11 result.
+
+### SP-17 · Fog: WebSocket server
+**File:** [`fog/src/wsServer.js`](../fog/src/wsServer.js) (library `ws`, port 3000, path `/ws`)
+
+- When an app connects: sends `{"type":"state","data":getState()}` once.
+- On every state change (`onChange`): sends the same message to every connected app. Full state each time, never a delta (spec §7.3).
+- `express` (spec §7.1) is not needed yet; it comes with the REST API (SP-27).
+
+### SP-18 / SP-19 · App: live data
+**Folder:** [`mobile/`](../mobile/) (copy of the TP0 app; `tps/tp0-react-native/` stays as the "before" version) · details in its [README](../mobile/README.md)
+
+- **SP-18** `hooks/useParkingSocket.ts`: opens `new WebSocket(FOG_WS_URL)`, stores the last `state` message, returns `null` while disconnected, and retries every 2 s when the connection closes (simpler than the backoff first planned in spec §8.3, now updated). `config.ts` reuses the IP of the laptop running Expo (`Constants.expoConfig.hostUri`), so nothing needs editing when the Fog runs on that laptop.
+- **SP-19** `src/app/index.tsx`: `PARKING_DATA` removed; stats from `state.global`, list from `state.places`; rows `• P01 - Libre (120.0 cm)` or `• P01 - Hors ligne` in grey; "Connexion au serveur Fog…" while disconnected. The TP0 layout and styles are unchanged. The "Simuler changement statut P01" button shows a placeholder until SP-29.
+- **Verified 2026-12-12** (temporary broker, web build of the app in headless Chrome): loads with `Total 2 · Libres 1 · Occupées 1` ✓; P01 → OCCUPEE pushed and shown 1 s later without reload ✓; `pc1 offline` → both spaces Hors ligne ✓; Fog stopped → "Connexion…" ✓; Fog restarted → data back by itself ✓. Type check + lint ✓. Screenshot: [sp19-app-live.png](screenshots/sp19-app-live.png).
+- **To do:** check on a phone with Expo Go, then set SP-18 and SP-19 to DONE.
 
 ---
 

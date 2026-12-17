@@ -243,7 +243,7 @@ En-tête · `TextInput` de recherche · 3 cartes de statistiques (Total / Libres
 mobile/
 ├── src/app/_layout.tsx, index.tsx
 ├── components/  StatCard.tsx, ParkingSpotRow.tsx, StatusPanel.tsx, BarrierButton.tsx
-├── hooks/       useParkingSocket.ts   ← WebSocket + reconnexion auto (délai 1→2→5 s)
+├── hooks/       useParkingSocket.ts   ← WebSocket + reconnexion auto (nouvel essai toutes les 2 s)
 └── config.ts    FOG_WS_URL = process.env.EXPO_PUBLIC_FOG_WS ?? "ws://192.168.x.x:3000/ws"
 ```
 Aucun `setInterval` + `fetch` nulle part : les supprimer est tout l'objet du challenge.

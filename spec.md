@@ -243,7 +243,7 @@ Header · search `TextInput` · 3 stats cards (Total / Libres / Occupées) · `F
 mobile/
 ├── src/app/_layout.tsx, index.tsx
 ├── components/  StatCard.tsx, ParkingSpotRow.tsx, StatusPanel.tsx, BarrierButton.tsx
-├── hooks/       useParkingSocket.ts   ← WebSocket + auto-reconnect (backoff 1→2→5 s)
+├── hooks/       useParkingSocket.ts   ← WebSocket + auto-reconnect (retry every 2 s)
 └── config.ts    FOG_WS_URL = process.env.EXPO_PUBLIC_FOG_WS ?? "ws://192.168.x.x:3000/ws"
 ```
 No `setInterval` + `fetch` anywhere: removing them is the point of the challenge.

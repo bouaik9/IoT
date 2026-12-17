@@ -65,9 +65,9 @@
 | SP-14 | PC 1: refactor TP2 code for 2 spaces (Place struct, millis loop, debounce) | PC1 | Badr | 2 | REVIEW |
 | SP-15 | PC 1: MQTT client, publish on change (QoS 1, retained), LWT status | PC1 | Badr | 3 | REVIEW |
 | SP-16 | Fog: Node.js project, MQTT subscriber, consolidated state store | FOG | Ayoub | 3 | DONE |
-| SP-17 | Fog: WebSocket server (snapshot on connect, broadcast on change) | FOG | Ayoub | 2 | REVIEW |
-| SP-18 | App: useParkingSocket hook with auto-reconnect | APP | Ayoub | 2 | IN PROGRESS |
-| SP-19 | App: replace PARKING_DATA with live data; stats from live state | APP | Ayoub | 2 | IN PROGRESS |
+| SP-17 | Fog: WebSocket server (snapshot on connect, broadcast on change) | FOG | Ayoub | 2 | DONE |
+| SP-18 | App: useParkingSocket hook with auto-reconnect | APP | Ayoub | 2 | REVIEW |
+| SP-19 | App: replace PARKING_DATA with live data; stats from live state | APP | Ayoub | 2 | REVIEW |
 | SP-20 | End-to-end test PC 1 → phone and latency measurement (A1–A3, C1) | INT | Badr+Ayoub | 1 | TODO |
 | SP-21 | Prepare Sprint 1 review (demo + progress) | PM | Badr+Ayoub | 1 | TODO |
 
