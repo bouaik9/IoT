@@ -1,10 +1,10 @@
-# Smart Parking — Challenge I : From Fetch Polling to MQTT
+# Smart Parking — Challenge I : From Fetch Polling to MQTT · Challenge II : Security & audit
 
 > 🇫🇷 [Version française](spec-fr.md)
 >
 > **Technical specification** — FSTE 2026/2027, IoT & Interfaçage (Pr. I. Nadim)
-> Team of 2 · 3 sprints of 1 week · Tracking: [`task.md`](task.md) + board ([`board/index.html`](board/index.html))
-> Version 1.0 — 2026-12-10
+> Team of 2 · 3 sprints for Challenge I + 2 sprints for Challenge II · Tracking: [`task.md`](task.md) + board ([`board/index.html`](board/index.html))
+> Version 2.0 — 2026-12-17 (Part I = Challenge I, v1.0 2026-12-10 · [Part II](#part-ii--challenge-ii--securing-edge-fog-and-mobile) = Challenge II)
 
 ---
 
@@ -34,7 +34,7 @@
 ### Out of scope (Challenge I)
 - Real hardware (everything runs in Wokwi).
 - Badge reader / access control (listed in the general description, not part of Challenge I).
-- Authentication / TLS (local network only — see §10 risks).
+- Authentication / TLS (local network only — see §10 risks). *Authentication, roles and audit are added in Challenge II (Part II); TLS stays out of scope.*
 
 ---
 
@@ -82,6 +82,8 @@
 | Phone | Expo Go app, on the **same Wi-Fi** as laptop B |
 
 > The subject lists "PC (Fog & Cloud)" as a separate machine. With 2 members, we co-host it on laptop B. The architecture does not change: the Fog server is reached by IP, so it can move to a third machine without code changes.
+
+> **Git branches:** each laptop pulls its own branch. `pc1` = laptop A (Badr): PC 1 firmware (`firmware/pc1-places`). `pc2` = laptop B (Ayoub): PC 2 firmware (`firmware/pc2-access`), Fog server (`fog/`) and app (`mobile/`). Both branches share the documentation and never change the same files, so they merge without conflicts.
 
 ---
 
@@ -278,7 +280,7 @@ No `setInterval` + `fetch` anywhere: removing them is the point of the challenge
 | Phone cannot reach the Fog server | App blank | Same Wi-Fi (or laptop hotspot); firewall rule for TCP 3000 / 1883; IP set in `EXPO_PUBLIC_FOG_WS` |
 | University Wi-Fi isolates clients | Demo fails | Use a phone hotspot that all devices join; tested before the demo |
 | Retained command replays | Barrier opens on its own | Commands are **never** retained (§6) |
-| No authentication on the broker | Anyone on the LAN can open the barrier | Accepted for the prototype; documented. Next step: Mosquitto `password_file` + ACL |
+| No authentication on the broker | Anyone on the LAN can open the barrier | Accepted for Challenge I; **done in Challenge II**: Mosquitto `password_file` + ACL (§15) |
 
 ---
 
@@ -308,3 +310,238 @@ IoT/
 2. Is **auto-close after 5 s** acceptable, or should the app also have a "Fermer" button? *Current choice: auto-close, with `FERMER` supported in the protocol.*
 3. Is co-hosting the Fog server on PC 2's laptop acceptable for a team of 2?
 4. Are the REST API and DB expected in Challenge I, or reserved for a later challenge? *Current choice: minimal version in Sprint 2.*
+
+---
+---
+
+# Part II — Challenge II : Securing Edge, Fog and Mobile
+
+> Subject: [`docs/subjects/Mini-Projet Smart Parking — Challenge II.pdf`](docs/subjects/) · Prerequisite: the Challenge I nominal loop works (Part I, §9).
+> Version 2.0 — 2026-12-17 · Sprints 4–5 in [`task.md`](task.md)
+
+## 13. Goals
+
+Challenge II keeps the whole Challenge I system and adds **security**, a **capacity lock on the barrier**, **roles** and a **global audit log**.
+
+| Layer | Risk (subject) | What we implement | Section |
+|---|---|---|---|
+| **Edge** (ESP32 / Wokwi) | spoofing, unauthorised writes | one MQTT **account per device** + **ACL per topic** on Mosquitto; credentials in a git-ignored `secrets.h`; **local log** on each ESP32, forwarded to the Fog | §15 |
+| **Fog** (Mosquitto, Node.js, WS, DB) | silent outage, barrier access, bursts, saturation, false data | **LWT** for every device and for the Fog itself; **tokens + roles** (client / admin); **anti-burst** (rate limit); **barrier lock** when `occupees ≥ capacite_totale` (except exit and emergency); **bounds + bounce** checks on sensor data; **central audit log** in SQLite | §16–17 |
+| **Mobile** (React Native / Expo Go) | exposed secrets, views, errors and outages | no secret in the source code (`.env`, admin token in **SecureStore**); **client view vs admin view**; filterable **audit console** for the admin only (rejected by the Fog otherwise); readable error messages; clean resume; **local trace** on the phone | §18 |
+
+**Unchanged from Part I:** pin maps (§4.1, §5.1), topic names and payloads (§6), consolidated state (§7.2), the 5-zone TP0 UI (§8.1).
+
+## 14. Security architecture
+
+```
+            secrets.h (git-ignored)                       fog/.env (git-ignored)
+            user pc1 / pc2 + password                     MQTT passwords · CLIENT_TOKEN · ADMIN_TOKEN
+                     │                                              │
+┌──────────┐  MQTT + login  ┌───────────────────────────────┐  ws://…/ws?token=…  ┌────────────────────┐
+│ PC 1     │───────────────►│ Mosquitto                     │◄───────────────────►│ App — client view  │
+│ PC 2     │◄──────────────►│  password_file + acl_file     │  (CLIENT_TOKEN)     │ (token from .env)  │
+└──────────┘  ACL per topic │  log file ──┐                 │                     ├────────────────────┤
+  local log ring buffer     │             ▼                 │  (ADMIN_TOKEN)      │ App — admin view   │
+  → parking/logs/pcX        │ Fog (Node.js)                 │◄───────────────────►│ token in SecureStore│
+                            │  role check · rate limit      │                     │ + audit console    │
+                            │  capacity lock · data checks  │                     └────────────────────┘
+                            │  audit log (SQLite) ──► admin │       both views: local trace (AsyncStorage)
+                            └───────────────────────────────┘
+```
+
+**Defence in depth for the barrier.** Only the `fog` account may publish `parking/barrier/cmd` (ACL). The Fog only does it for an authenticated app whose role allows the action, after rate-limit and capacity checks. PC 2 also refuses an *entry* opening when its own count says the parking is full.
+
+**Not in scope:** TLS (passwords travel in clear on the LAN; acceptable for the prototype, see §20), user accounts with login/password in the app (2 static tokens are enough to show the role separation).
+
+## 15. Edge — MQTT accounts, ACL and local logs
+
+### 15.1 Accounts and ACL (`fog/mosquitto/acl`)
+
+`allow_anonymous false`: every client must log in. Passwords come from `fog/.env`, `npm run users` turns them into `fog/mosquitto/passwd` (PBKDF2-SHA512 hashes, the Mosquitto `$7$` format). Neither file is committed.
+
+| Account | Used by | Read | Write |
+|---|---|---|---|
+| `pc1` | PC 1 | — | `parking/spaces/+/state` · `parking/devices/pc1/status` · `parking/logs/pc1` |
+| `pc2` | PC 2 | `parking/spaces/+/state` · `parking/barrier/cmd` | `parking/barrier/state` · `parking/devices/pc2/status` · `parking/logs/pc2` |
+| `fog` | Fog server | `parking/#` | `parking/barrier/cmd` · `parking/devices/fog/status` |
+| `observer` | humans debugging (`mosquitto_sub`) | `parking/#` | — |
+
+Consequences: PC 1 cannot open the barrier, PC 2 cannot fake a space, nobody but the Fog can send a command, and an anonymous client is refused at connection. A refused publish is **dropped by the broker** and written to its log (`Denied PUBLISH from …`); the Fog reads that log and turns it into an audit entry (§17.3).
+
+### 15.2 Credentials on the ESP32
+
+`firmware/<pc>/include/secrets.h` (git-ignored) holds `MQTT_HOST`, `MQTT_USER`, `MQTT_PASSWORD`. A committed `secrets.example.h` shows the format. `mqtt.connect(clientId, user, password)`. On a refused connection (wrong password), the device logs `ERREUR auth` locally and retries every 3 s.
+
+### 15.3 Local log (both ESP32s)
+
+Each node keeps the **last 20 events** in RAM (ring buffer) and prints each one on the serial monitor:
+```
+[  12.4 s] COUPURE    mqtt        connexion perdue
+[  15.5 s] CONNEXION  mqtt        reconnecte apres 3.1 s
+[  15.6 s] TENTATIVE  HC-SR04 P01 ANOMALIE distance hors bornes : 512.0 cm
+```
+Events that could not be sent (broker down) are **sent when the connection is back**, on `parking/logs/<pc>` (QoS 1, not retained):
+```json
+{"categorie":"COUPURE","resultat":"","objet":"mqtt","typeObjet":"capteur","message":"connexion perdue","age":3100}
+```
+`age` = milliseconds between the event and the sending: the Fog dates the event `now - age`, so an outage is placed at the right time even if it is reported late.
+
+| Node | Logged events |
+|---|---|
+| PC 1 | boot · Wi-Fi lost / back · MQTT lost / back (with duration) · MQTT login refused · reading out of bounds (`> 400 cm` and not "no echo") |
+| PC 2 | boot · Wi-Fi / MQTT lost / back · login refused · invalid command · entry refused because full (Edge guard) · barrier opened / closed · invalid space message |
+
+## 16. Fog — roles, barrier rules, data checks
+
+### 16.1 Tokens and roles (`fog/.env`)
+
+| Role | How | Can |
+|---|---|---|
+| `client` | WS `ws://<fog>:3000/ws?token=<CLIENT_TOKEN>` | see the live state; open the barrier for **ENTREE** or **SORTIE**; receive the answers to *its own* commands |
+| `admin` | same with `<ADMIN_TOKEN>` (REST: `Authorization: Bearer <ADMIN_TOKEN>`) | everything a client can + **URGENCE** opening, **FERMER**, the **audit log** (live + filter) |
+| none / wrong token | — | connection refused (WS close code `4001`), logged `ERREUR` / `DENIED` |
+
+The server answers every accepted connection with `{"type":"hello","role":"client"|"admin"}`.
+
+### 16.2 Barrier command
+
+App → Fog: `{"type":"command","target":"barrier","action":"OUVRIR","motif":"ENTREE","reqId":"a1b2"}` · `action ∈ {OUVRIR, FERMER}` · `motif ∈ {ENTREE, SORTIE, URGENCE}`
+
+The Fog checks, **in this order**, and stops at the first failure:
+
+| # | Check | Refused with (`ack.code`) | Audit |
+|---|---|---|---|
+| 1 | message well formed, known action / motif | `INVALID` | TENTATIVE · ANOMALIE |
+| 2 | role allows it (`URGENCE` and `FERMER` = admin only) | `DENIED` | TENTATIVE · DENIED |
+| 3 | **anti-burst**: at most 1 command every **3 s** per connection | `RATE_LIMITED` | TENTATIVE · RATE_LIMITED |
+| 4 | **capacity lock**: `OUVRIR` + `ENTREE` refused if `occupees ≥ capacite_totale` | `FULL` | TENTATIVE · DENIED ("parking complet") |
+| 5 | PC 2 online | `OFFLINE` | ERREUR |
+| 6 | publish `parking/barrier/cmd`, then wait for PC 2's `parking/barrier/state` (max **3 s**) | `TIMEOUT` | ERREUR |
+| ✓ | PC 2 confirmed | `ok: true` | TENTATIVE · OK |
+
+`capacite_totale` = `CAPACITE_TOTALE` in `.env` (default 2). `SORTIE` and `URGENCE` are never blocked by the capacity lock: a car must always be able to leave, and an operator must be able to open in an emergency.
+
+Command published to PC 2: `{"action":"OUVRIR","motif":"ENTREE","source":"mobile","reqId":"a1b2"}` (`source` = `mobile`, `admin` or `api`).
+
+### 16.3 Checks on device data ("false data")
+
+A message on `parking/spaces/<id>/state` is **rejected** (state unchanged, audit `TENTATIVE · ANOMALIE`) if:
+- `<id>` is not a known space (P01, P02);
+- `etat` is not `LIBRE` / `OCCUPEE`, or `distance` is not a number;
+- `distance` is out of the HC-SR04 bounds **2 – 400 cm** (999 = "no echo" is allowed);
+- `etat` does not match `distance` and `seuil` (e.g. `OCCUPEE` with 300 cm).
+
+**Bounce:** if a space changes state again less than **1 s** after its previous change, the change is applied (it may be real) but logged `TENTATIVE · ANOMALIE` "rebond". PC 1's debounce (≈ 400 ms) makes this rare; a burst of them points at a faulty sensor or a spoofer.
+
+The same goes for `parking/barrier/state` (`etat ∈ {OUVERTE, FERMEE}`).
+
+### 16.4 Outages
+
+| What | How it is detected | Audit |
+|---|---|---|
+| PC 1 / PC 2 disappears | broker publishes their **LWT** `offline` | COUPURE "chute brutale (LWT)" |
+| PC 1 / PC 2 comes back | `online` after `offline` | CONNEXION "reconnexion" |
+| Fog disappears | Fog's own LWT `parking/devices/fog/status = offline` (seen by `observer` / PC 2 logs) + "arrêt" entry on clean stop | COUPURE |
+| Fog loses the broker | MQTT.js `offline` / `reconnect` events | ERREUR "broker indisponible", then CONNEXION |
+| App connects / leaves | WS `connection` / `close` (code 1000/1001 = normal, other = brutal) | CONNEXION / COUPURE |
+
+## 17. Global audit log
+
+### 17.1 Entry
+
+| Field | Values |
+|---|---|
+| `ts` | ISO time of the event |
+| `categorie` | `CONNEXION` · `COUPURE` · `TENTATIVE` · `ERREUR` |
+| `resultat` | `OK` · `DENIED` · `RATE_LIMITED` · `ANOMALIE` · empty (connections, outages, errors) |
+| `source` | `PC1` · `PC2` · `FOG` · `MOBILE` · `INCONNU` (unauthorised object) |
+| `objet` | the object itself, not only its container: `HC-SR04 P01`, `servo barriere`, `mosquitto`, `fog`, `app 192.168.1.30 (client)`… |
+| `typeObjet` | `capteur` · `actionneur` · `broker` · `serveur Fog` · `client mobile` |
+| `message` | human-readable description, in French (shown as is in the app) |
+
+### 17.2 Storage and access
+
+- SQLite `fog/data/parking.db`, table `audit` (one column per field) next to the Part I table `events`. Every entry is also printed on the Fog console (local trace).
+- **Admin over WS:** on connection, the last 200 entries `{"type":"audit","entries":[…]}`, then each new one `{"type":"audit-entry","entry":{…}}`.
+- **Admin over REST:** `GET /api/audit?categorie=TENTATIVE&source=PC1&limit=100` with `Authorization: Bearer <ADMIN_TOKEN>`.
+- **Client:** no access. A client WS message `{"type":"audit-query"}` or a REST call without the admin token is **rejected by the Fog** (`{"type":"error","code":"DENIED"}` / HTTP 403) and itself logged `TENTATIVE · DENIED`.
+
+### 17.3 Event catalogue
+
+| Event | categorie | resultat | source | objet |
+|---|---|---|---|---|
+| device `online` (first time / after offline) | CONNEXION | | PC1 / PC2 | `ESP32 PC1` |
+| device LWT `offline` | COUPURE | | PC1 / PC2 | `ESP32 PC1` |
+| broker: client logged in | CONNEXION | | by account | client id |
+| broker: login refused (`not authorised`) | ERREUR | DENIED | INCONNU | client id |
+| broker: `Denied PUBLISH` | TENTATIVE | DENIED | by account (`INCONNU` if not a device) | topic |
+| device local log (`parking/logs/pcX`) | as sent | as sent | PC1 / PC2 | as sent |
+| invalid / out-of-bounds space message | TENTATIVE | ANOMALIE | PC1 | `HC-SR04 Pxx` |
+| bounce | TENTATIVE | ANOMALIE | PC1 | `HC-SR04 Pxx` |
+| barrier command OK / refused / limited | TENTATIVE | OK / DENIED / RATE_LIMITED | MOBILE | `app <ip> (<role>)` |
+| PC 2 offline / timeout | ERREUR | | FOG | `servo barriere` |
+| app connected / disconnected / bad token | CONNEXION / COUPURE / ERREUR | / / DENIED | MOBILE | `app <ip>` |
+| client asks for the audit | TENTATIVE | DENIED | MOBILE | `app <ip> (client)` |
+| Fog start / stop | CONNEXION / COUPURE | | FOG | `fog` |
+| Fog ↔ broker lost / back | ERREUR / CONNEXION | | FOG | `mosquitto` |
+
+The broker log is read from `fog/mosquitto/log/mosquitto.log` (path `MOSQUITTO_LOG` in `.env`). The Fog keeps a `client id → account` table from the `New client connected … u'pc1'` lines.
+
+## 18. Mobile — secrets, views, messages, local trace
+
+### 18.1 Secrets
+- `mobile/.env` (git-ignored, copy of `.env.example`): `EXPO_PUBLIC_FOG_TOKEN=<CLIENT_TOKEN>` and optionally `EXPO_PUBLIC_FOG_URL`. Nothing secret is in the source code.
+- `EXPO_PUBLIC_*` values end up inside the JavaScript bundle. That is why **only the low-privilege client token** goes there. The **admin token** is typed once on the admin screen and stored with **`expo-secure-store`** (Keychain / Keystore). It is never written in a file.
+
+### 18.2 Views
+
+| Screen | Route | Who | Content |
+|---|---|---|---|
+| Client | `/` | everyone | TP0 5-zone UI + status zone (Part I) · barrier buttons **Entrée** and **Sortie** · "Mes actions" (own commands and their result) |
+| Admin | `/admin` | admin token | token form (once) · admin barrier buttons **Urgence** / **Fermer** · **audit console**: live list, filters by type (`CONNEXION`, `COUPURE`, `TENTATIVE`, `ERREUR`) and by source (`PC1`, `PC2`, `FOG`, `MOBILE`, `INCONNU`) |
+| Local trace | `/journal` | everyone | last 50 local events of the phone (connections, outages, commands, errors), kept in AsyncStorage |
+
+The client screen has no link to the audit data, and even a modified app gets nothing: the Fog checks the role (§17.2).
+
+### 18.3 Readable messages and clean resume
+
+| Situation | Message shown |
+|---|---|
+| WS connecting / lost | "Connexion au serveur Fog…" / "Connexion perdue — nouvelle tentative dans 2 s" |
+| close code 4001 | "Accès refusé : jeton invalide (vérifiez mobile/.env)" — no automatic retry |
+| ack `FULL` | "Parking complet : entrée refusée. La sortie reste possible." |
+| ack `RATE_LIMITED` | "Trop de demandes : patientez 3 s." |
+| ack `DENIED` | "Action réservée à l'administrateur." |
+| ack `OFFLINE` / `TIMEOUT` | "La barrière (PC 2) est hors ligne." / "La barrière n'a pas répondu." |
+
+Clean resume: on reconnection the app gets a fresh snapshot (Part I). A command waiting for its ack when the connection drops is cancelled locally ("commande annulée : connexion perdue") instead of staying stuck. The button is disabled while disconnected.
+
+## 19. Acceptance criteria — Challenge II
+
+| # | Test | Expected |
+|---|---|---|
+| S1 | `mosquitto_pub -t parking/x -m a` (no login) | refused `not authorised`; audit `ERREUR · DENIED · INCONNU` |
+| S2 | login `pc1`, publish `parking/barrier/cmd` | dropped by the broker; barrier does not move; audit `TENTATIVE · DENIED · PC1` |
+| S3 | PC 1 with a wrong password | PC 1 serial `ERREUR auth`; audit `ERREUR` |
+| S4 | stop PC 1, restart it | audit `COUPURE` (LWT), then `CONNEXION reconnexion`; PC 1 local log sent after reconnection |
+| S5 | P01 + P02 occupied, client taps **Entrée** | "Parking complet"; barrier stays closed; audit `TENTATIVE · DENIED` |
+| S6 | same, client taps **Sortie** / admin taps **Urgence** | barrier opens; audit `TENTATIVE · OK` |
+| S7 | client taps 3 times in a row | 2nd and 3rd: "Trop de demandes"; audit `RATE_LIMITED` |
+| S8 | publish (as `pc1`) P01 `OCCUPEE` with distance 300, or distance 900 | state unchanged; audit `TENTATIVE · ANOMALIE` |
+| S9 | client view | no audit anywhere; `audit-query` → `DENIED` |
+| S10 | admin view | audit live; filter `TENTATIVE` + `PC1` shows only those |
+| S11 | `git grep` for the passwords / admin token | nothing found (only `*.example` placeholders) |
+| S12 | stop the Fog, restart | app: readable message, then resumes alone; audit `COUPURE fog` / `CONNEXION fog`; phone local trace shows the outage |
+| S13 | PC 2 stopped, admin taps **Urgence** | "La barrière (PC 2) est hors ligne"; audit `ERREUR` |
+
+`fog/tools/scenarios.js` plays S1, S2, S7, S8, S9 and the bad-token case automatically, for the demo.
+
+## 20. Limits (documented)
+
+| Limit | Why accepted | Next step |
+|---|---|---|
+| No TLS: MQTT passwords and tokens in clear on the LAN | local prototype on a private hotspot | Mosquitto `listener 8883` + certificates, `wss://` |
+| The client token is visible in the app bundle | it only gives client rights; the admin token is never bundled | per-user login, short-lived tokens (JWT) |
+| Static tokens, no expiry | 2 roles are enough for the challenge | token rotation |
+| Rate limit per connection (reconnecting resets it) | simple to explain and to show | per-token / per-IP window |
+| Local logs in RAM on the ESP32 (lost on reboot) | the Fog keeps the central copy | flash storage (LittleFS) |

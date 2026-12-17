@@ -1,4 +1,4 @@
-# Smart Parking — Challenge I · Tableau des tâches
+# Smart Parking — Challenges I & II · Tableau des tâches
 
 > 🇬🇧 [English version](task.md) — **la version anglaise `task.md` est la source de vérité.**
 > Les colonnes **Statut** et **Resp.** de ce fichier sont **synchronisées automatiquement** depuis `task.md` par le serveur du tableau de bord (`node board/server.js`). Pour changer un statut, modifiez `task.md` ou déplacez la carte sur le tableau.
@@ -27,6 +27,8 @@
 | FOG | Serveur Fog (Mosquitto + Node.js) |
 | APP | Application mobile (React Native) |
 | INT | Intégration & tests |
+| SEC | Sécurité : comptes/ACL MQTT, jetons & rôles, règles de la barrière (Challenge II) |
+| AUD | Audit global & traçabilité (Challenge II) |
 
 ---
 
@@ -103,6 +105,41 @@
 | SP-36 | README : comment lancer chaque composant | PM | Ayoub | 1 | TODO |
 | SP-37 | Rapport final et diapositives | PM | Badr+Ayoub | 3 | TODO |
 | SP-38 | Répétition de la démo + vidéo de secours | PM | Badr+Ayoub | 1 | TODO |
+
+## Sprint 4 — Challenge II · Sécuriser l'Edge et le Fog
+
+**Dates :** 2027-01-01 → 2027-01-07
+**Objectif :** Seuls les objets authentifiés peuvent publier, et uniquement sur leurs propres topics ; le Fog contrôle les rôles, les rafales, la capacité et les données fausses, et écrit chaque connexion, coupure, tentative et erreur dans un journal d'audit unique.
+**Revue :** 2027-01-07
+
+| ID | Tâche | Épopée | Resp. | Pts | Statut |
+|---|---|---|---|---|---|
+| SP-39 | Analyser le sujet du Challenge II, rédiger la Partie II de la spec (§13–20) et les Sprints 4–5 | PM | Badr+Ayoub | 2 | TODO |
+| SP-40 | Mosquitto : un compte par objet, passwd généré depuis .env, ACL par topic (spec §15.1) | SEC | Ayoub | 2 | TODO |
+| SP-41 | PC 1 : connexion MQTT avec secrets.h ignoré par git + journal local transmis sur parking/logs/pc1 (spec §15.2–15.3) | PC1 | Badr | 3 | TODO |
+| SP-42 | PC 2 : connexion MQTT authentifiée, journal local, garde Edge (entrée refusée si complet) (spec §15) | PC2 | Badr | 3 | TODO |
+| SP-43 | Fog : jetons et rôles client/admin en WebSocket et REST (spec §16.1) | SEC | Ayoub | 2 | TODO |
+| SP-44 | Fog : règles de la barrière — anti-rafale, blocage capacité hors sortie/urgence, PC 2 hors ligne, délai de confirmation (spec §16.2) | SEC | Ayoub | 3 | TODO |
+| SP-45 | Fog : contrôle des bornes et des rebonds sur les données des objets (spec §16.3) | SEC | Ayoub | 2 | TODO |
+| SP-46 | Fog : journal d'audit central en SQLite — journaux des objets, LWT, WS, lecture du journal du broker, LWT du Fog (spec §16.4, §17) | AUD | Ayoub | 3 | TODO |
+| SP-47 | Préparer la revue du Sprint 4 (démo + avancement) | PM | Badr+Ayoub | 1 | TODO |
+
+## Sprint 5 — Challenge II · Rôles mobiles, console d'audit & démo
+
+**Dates :** 2027-01-08 → 2027-01-14
+**Objectif :** L'application ne garde aucun secret dans son code, sépare les vues client et admin, affiche l'audit filtrable à l'admin seulement, explique chaque erreur en termes simples et garde une trace locale.
+**Revue :** 2027-01-14 — démo du Challenge II
+
+| ID | Tâche | Épopée | Resp. | Pts | Statut |
+|---|---|---|---|---|---|
+| SP-48 | App : secrets hors du code source (jeton client dans .env, jeton admin dans SecureStore) (spec §18.1) | SEC | Ayoub | 2 | TODO |
+| SP-49 | App : vue client (Entrée / Sortie, mes actions) et vue admin /admin (Urgence / Fermer) (spec §18.2) | APP | Ayoub | 3 | TODO |
+| SP-50 | App : console d'audit admin, temps réel, filtres par type et par source (spec §18.2) | AUD | Ayoub | 3 | TODO |
+| SP-51 | App : messages lisibles, reprise propre, écran de trace locale /journal (spec §18.3) | APP | Ayoub | 2 | TODO |
+| SP-52 | Script de scénarios de sécurité fog/tools/scenarios.js (S1, S2, S7, S8, S9, mauvais jeton) | INT | Ayoub | 2 | TODO |
+| SP-53 | Dérouler la check-list de recette S1–S13 sur les deux ordinateurs et consigner les résultats | INT | Badr+Ayoub | 2 | TODO |
+| SP-54 | Docs EN/FR : README, journal d'implémentation, branches git pc1/pc2 et patchs | PM | Badr+Ayoub | 1 | TODO |
+| SP-55 | Rapport, diapositives et répétition de la démo du Challenge II | PM | Badr+Ayoub | 2 | TODO |
 
 ---
 

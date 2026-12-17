@@ -3,3 +3,9 @@ node_modules/
 .expo/
 *.log
 .env
+# Challenge II — secrets and generated files are never committed
+.env
+secrets.h
+fog/mosquitto/passwd
+fog/mosquitto/log/
+fog/data/

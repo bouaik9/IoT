@@ -1,4 +1,4 @@
-# Smart Parking — Challenge I · Task board
+# Smart Parking — Challenges I & II · Task board
 
 > 🇫🇷 [Version française](task-fr.md) — kept in sync automatically by the board server.
 >
@@ -29,6 +29,8 @@
 | FOG | Fog server (Mosquitto + Node.js) |
 | APP | Mobile app (React Native) |
 | INT | Integration & testing |
+| SEC | Security: MQTT accounts/ACL, tokens & roles, barrier rules (Challenge II) |
+| AUD | Global audit & traceability (Challenge II) |
 
 ---
 
@@ -105,6 +107,41 @@
 | SP-36 | README: how to run each component | PM | Ayoub | 1 | TODO |
 | SP-37 | Final report and slides | PM | Badr+Ayoub | 3 | TODO |
 | SP-38 | Demo rehearsal + backup video | PM | Badr+Ayoub | 1 | TODO |
+
+## Sprint 4 — Challenge II · Securing Edge & Fog
+
+**Dates:** 2027-01-01 → 2027-01-07
+**Goal:** Only authenticated devices can publish, and only on their own topics; the Fog checks roles, bursts, capacity and false data, and writes every connection, outage, attempt and error in one audit log.
+**Review:** 2027-01-07
+
+| ID | Task | Epic | Owner | Pts | Status |
+|---|---|---|---|---|---|
+| SP-39 | Analyse Challenge II subject, write spec Part II (§13–20) and Sprints 4–5 | PM | Badr+Ayoub | 2 | TODO |
+| SP-40 | Mosquitto: one account per device, passwd generated from .env, ACL per topic (spec §15.1) | SEC | Ayoub | 2 | TODO |
+| SP-41 | PC 1: MQTT login from git-ignored secrets.h + local log forwarded on parking/logs/pc1 (spec §15.2–15.3) | PC1 | Badr | 3 | TODO |
+| SP-42 | PC 2: MQTT login, local log, Edge guard (entry refused when full) (spec §15) | PC2 | Badr | 3 | TODO |
+| SP-43 | Fog: client/admin tokens and roles on WebSocket and REST (spec §16.1) | SEC | Ayoub | 2 | TODO |
+| SP-44 | Fog: barrier rules — anti-burst, capacity lock except exit/emergency, PC 2 offline, confirmation timeout (spec §16.2) | SEC | Ayoub | 3 | TODO |
+| SP-45 | Fog: bounds and bounce checks on device data (spec §16.3) | SEC | Ayoub | 2 | TODO |
+| SP-46 | Fog: central audit log in SQLite — device logs, LWT, WS, broker log reader, Fog LWT (spec §16.4, §17) | AUD | Ayoub | 3 | TODO |
+| SP-47 | Prepare Sprint 4 review (demo + progress) | PM | Badr+Ayoub | 1 | TODO |
+
+## Sprint 5 — Challenge II · Mobile roles, audit console & demo
+
+**Dates:** 2027-01-08 → 2027-01-14
+**Goal:** The app keeps no secret in its code, separates the client and admin views, shows the filterable audit to the admin only, explains every error in plain words and keeps a local trace.
+**Review:** 2027-01-14 — Challenge II demo
+
+| ID | Task | Epic | Owner | Pts | Status |
+|---|---|---|---|---|---|
+| SP-48 | App: secrets out of the source (client token in .env, admin token in SecureStore) (spec §18.1) | SEC | Ayoub | 2 | TODO |
+| SP-49 | App: client view (Entrée / Sortie, my actions) and admin view /admin (Urgence / Fermer) (spec §18.2) | APP | Ayoub | 3 | TODO |
+| SP-50 | App: admin audit console, live, filters by type and source (spec §18.2) | AUD | Ayoub | 3 | TODO |
+| SP-51 | App: readable messages, clean resume, local trace screen /journal (spec §18.3) | APP | Ayoub | 2 | TODO |
+| SP-52 | Security scenarios script fog/tools/scenarios.js (S1, S2, S7, S8, S9, bad token) | INT | Ayoub | 2 | TODO |
+| SP-53 | Run acceptance checklist S1–S13 on both laptops and record results | INT | Badr+Ayoub | 2 | TODO |
+| SP-54 | Docs EN/FR: READMEs, implementation log, git branches pc1/pc2 and patches | PM | Badr+Ayoub | 1 | TODO |
+| SP-55 | Challenge II report, slides and demo rehearsal | PM | Badr+Ayoub | 2 | TODO |
 
 ---
 
