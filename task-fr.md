@@ -79,14 +79,14 @@
 
 | ID | Tâche | Épopée | Resp. | Pts | Statut |
 |---|---|---|---|---|---|
-| SP-22 | PC 2 : diagram.json avec servo, LCD1602 I2C, 2 LED globales (spec §5.1) | PC2 | Badr | 2 | TODO |
-| SP-23 | PC 2 : s'abonner aux topics des places et calculer le nombre de places libres | PC2 | Badr | 2 | TODO |
-| SP-24 | PC 2 : affichage LCD et LED globales (complet / non complet) | PC2 | Badr | 2 | TODO |
-| SP-25 | PC 2 : servo sur OUVRIR/FERMER, fermeture auto après 5 s, publication de l'état de la barrière | PC2 | Badr | 3 | TODO |
-| SP-26 | Fog : relayer la commande WS vers parking/barrier/cmd avec accusé de réception | FOG | Ayoub | 2 | TODO |
-| SP-27 | Fog : journal d'événements SQLite + API REST (/api/state, /api/events, /api/stats) | FOG | Ayoub | 3 | TODO |
-| SP-28 | App : zone d'état (barrière, état global, voyant de connexion) | APP | Ayoub | 2 | TODO |
-| SP-29 | App : bouton « Ouvrir la barrière » à la place de « Simuler changement statut P01 » | APP | Ayoub | 2 | TODO |
+| SP-22 | PC 2 : diagram.json avec servo, LCD1602 I2C, 2 LED globales (spec §5.1) | PC2 | Badr | 2 | REVIEW |
+| SP-23 | PC 2 : s'abonner aux topics des places et calculer le nombre de places libres | PC2 | Badr | 2 | REVIEW |
+| SP-24 | PC 2 : affichage LCD et LED globales (complet / non complet) | PC2 | Badr | 2 | REVIEW |
+| SP-25 | PC 2 : servo sur OUVRIR/FERMER, fermeture auto après 5 s, publication de l'état de la barrière | PC2 | Badr | 3 | REVIEW |
+| SP-26 | Fog : relayer la commande WS vers parking/barrier/cmd avec accusé de réception | FOG | Ayoub | 2 | DONE |
+| SP-27 | Fog : journal d'événements SQLite + API REST (/api/state, /api/events, /api/stats) | FOG | Ayoub | 3 | DONE |
+| SP-28 | App : zone d'état (barrière, état global, voyant de connexion) | APP | Ayoub | 2 | REVIEW |
+| SP-29 | App : bouton « Ouvrir la barrière » à la place de « Simuler changement statut P01 » | APP | Ayoub | 2 | REVIEW |
 | SP-30 | Gestion hors ligne : LWT → « Hors ligne » dans l'application (C3) | INT | Badr+Ayoub | 2 | TODO |
 | SP-31 | Préparer la revue du Sprint 2 (démo + avancement) | PM | Badr+Ayoub | 1 | TODO |
 
@@ -114,14 +114,14 @@
 
 | ID | Tâche | Épopée | Resp. | Pts | Statut |
 |---|---|---|---|---|---|
-| SP-39 | Analyser le sujet du Challenge II, rédiger la Partie II de la spec (§13–20) et les Sprints 4–5 | PM | Badr+Ayoub | 2 | TODO |
-| SP-40 | Mosquitto : un compte par objet, passwd généré depuis .env, ACL par topic (spec §15.1) | SEC | Ayoub | 2 | TODO |
-| SP-41 | PC 1 : connexion MQTT avec secrets.h ignoré par git + journal local transmis sur parking/logs/pc1 (spec §15.2–15.3) | PC1 | Badr | 3 | TODO |
-| SP-42 | PC 2 : connexion MQTT authentifiée, journal local, garde Edge (entrée refusée si complet) (spec §15) | PC2 | Badr | 3 | TODO |
-| SP-43 | Fog : jetons et rôles client/admin en WebSocket et REST (spec §16.1) | SEC | Ayoub | 2 | TODO |
-| SP-44 | Fog : règles de la barrière — anti-rafale, blocage capacité hors sortie/urgence, PC 2 hors ligne, délai de confirmation (spec §16.2) | SEC | Ayoub | 3 | TODO |
-| SP-45 | Fog : contrôle des bornes et des rebonds sur les données des objets (spec §16.3) | SEC | Ayoub | 2 | TODO |
-| SP-46 | Fog : journal d'audit central en SQLite — journaux des objets, LWT, WS, lecture du journal du broker, LWT du Fog (spec §16.4, §17) | AUD | Ayoub | 3 | TODO |
+| SP-39 | Analyser le sujet du Challenge II, rédiger la Partie II de la spec (§13–20) et les Sprints 4–5 | PM | Badr+Ayoub | 2 | DONE |
+| SP-40 | Mosquitto : un compte par objet, passwd généré depuis .env, ACL par topic (spec §15.1) | SEC | Ayoub | 2 | DONE |
+| SP-41 | PC 1 : connexion MQTT avec secrets.h ignoré par git + journal local transmis sur parking/logs/pc1 (spec §15.2–15.3) | PC1 | Badr | 3 | REVIEW |
+| SP-42 | PC 2 : connexion MQTT authentifiée, journal local, garde Edge (entrée refusée si complet) (spec §15) | PC2 | Badr | 3 | REVIEW |
+| SP-43 | Fog : jetons et rôles client/admin en WebSocket et REST (spec §16.1) | SEC | Ayoub | 2 | DONE |
+| SP-44 | Fog : règles de la barrière — anti-rafale, blocage capacité hors sortie/urgence, PC 2 hors ligne, délai de confirmation (spec §16.2) | SEC | Ayoub | 3 | DONE |
+| SP-45 | Fog : contrôle des bornes et des rebonds sur les données des objets (spec §16.3) | SEC | Ayoub | 2 | DONE |
+| SP-46 | Fog : journal d'audit central en SQLite — journaux des objets, LWT, WS, lecture du journal du broker, LWT du Fog (spec §16.4, §17) | AUD | Ayoub | 3 | DONE |
 | SP-47 | Préparer la revue du Sprint 4 (démo + avancement) | PM | Badr+Ayoub | 1 | TODO |
 
 ## Sprint 5 — Challenge II · Rôles mobiles, console d'audit & démo
@@ -132,11 +132,11 @@
 
 | ID | Tâche | Épopée | Resp. | Pts | Statut |
 |---|---|---|---|---|---|
-| SP-48 | App : secrets hors du code source (jeton client dans .env, jeton admin dans SecureStore) (spec §18.1) | SEC | Ayoub | 2 | TODO |
-| SP-49 | App : vue client (Entrée / Sortie, mes actions) et vue admin /admin (Urgence / Fermer) (spec §18.2) | APP | Ayoub | 3 | TODO |
-| SP-50 | App : console d'audit admin, temps réel, filtres par type et par source (spec §18.2) | AUD | Ayoub | 3 | TODO |
-| SP-51 | App : messages lisibles, reprise propre, écran de trace locale /journal (spec §18.3) | APP | Ayoub | 2 | TODO |
-| SP-52 | Script de scénarios de sécurité fog/tools/scenarios.js (S1, S2, S7, S8, S9, mauvais jeton) | INT | Ayoub | 2 | TODO |
+| SP-48 | App : secrets hors du code source (jeton client dans .env, jeton admin dans SecureStore) (spec §18.1) | SEC | Ayoub | 2 | REVIEW |
+| SP-49 | App : vue client (Entrée / Sortie, mes actions) et vue admin /admin (Urgence / Fermer) (spec §18.2) | APP | Ayoub | 3 | REVIEW |
+| SP-50 | App : console d'audit admin, temps réel, filtres par type et par source (spec §18.2) | AUD | Ayoub | 3 | REVIEW |
+| SP-51 | App : messages lisibles, reprise propre, écran de trace locale /journal (spec §18.3) | APP | Ayoub | 2 | REVIEW |
+| SP-52 | Script de scénarios de sécurité fog/tools/scenarios.js (S1, S2, S7, S8, S9, mauvais jeton) | INT | Ayoub | 2 | DONE |
 | SP-53 | Dérouler la check-list de recette S1–S13 sur les deux ordinateurs et consigner les résultats | INT | Badr+Ayoub | 2 | TODO |
 | SP-54 | Docs EN/FR : README, journal d'implémentation, branches git pc1/pc2 et patchs | PM | Badr+Ayoub | 1 | TODO |
 | SP-55 | Rapport, diapositives et répétition de la démo du Challenge II | PM | Badr+Ayoub | 2 | TODO |

@@ -81,14 +81,14 @@
 
 | ID | Task | Epic | Owner | Pts | Status |
 |---|---|---|---|---|---|
-| SP-22 | PC 2: diagram.json with servo, LCD1602 I2C, 2 global LEDs (spec §5.1) | PC2 | Badr | 2 | TODO |
-| SP-23 | PC 2: subscribe to space topics and compute free count | PC2 | Badr | 2 | TODO |
-| SP-24 | PC 2: LCD display and global LEDs (full / not full) | PC2 | Badr | 2 | TODO |
-| SP-25 | PC 2: servo on OUVRIR/FERMER, auto-close 5 s, publish barrier state | PC2 | Badr | 3 | TODO |
-| SP-26 | Fog: relay WS command to parking/barrier/cmd with ack | FOG | Ayoub | 2 | TODO |
-| SP-27 | Fog: SQLite event log + REST API (/api/state, /api/events, /api/stats) | FOG | Ayoub | 3 | TODO |
-| SP-28 | App: status zone (barrier state, global state, connection dot) | APP | Ayoub | 2 | TODO |
-| SP-29 | App: "Ouvrir la barrière" button replaces "Simuler changement statut P01" | APP | Ayoub | 2 | TODO |
+| SP-22 | PC 2: diagram.json with servo, LCD1602 I2C, 2 global LEDs (spec §5.1) | PC2 | Badr | 2 | REVIEW |
+| SP-23 | PC 2: subscribe to space topics and compute free count | PC2 | Badr | 2 | REVIEW |
+| SP-24 | PC 2: LCD display and global LEDs (full / not full) | PC2 | Badr | 2 | REVIEW |
+| SP-25 | PC 2: servo on OUVRIR/FERMER, auto-close 5 s, publish barrier state | PC2 | Badr | 3 | REVIEW |
+| SP-26 | Fog: relay WS command to parking/barrier/cmd with ack | FOG | Ayoub | 2 | DONE |
+| SP-27 | Fog: SQLite event log + REST API (/api/state, /api/events, /api/stats) | FOG | Ayoub | 3 | DONE |
+| SP-28 | App: status zone (barrier state, global state, connection dot) | APP | Ayoub | 2 | REVIEW |
+| SP-29 | App: "Ouvrir la barrière" button replaces "Simuler changement statut P01" | APP | Ayoub | 2 | REVIEW |
 | SP-30 | Offline handling: LWT → "Hors ligne" in app (C3) | INT | Badr+Ayoub | 2 | TODO |
 | SP-31 | Prepare Sprint 2 review (demo + progress) | PM | Badr+Ayoub | 1 | TODO |
 
@@ -116,14 +116,14 @@
 
 | ID | Task | Epic | Owner | Pts | Status |
 |---|---|---|---|---|---|
-| SP-39 | Analyse Challenge II subject, write spec Part II (§13–20) and Sprints 4–5 | PM | Badr+Ayoub | 2 | TODO |
-| SP-40 | Mosquitto: one account per device, passwd generated from .env, ACL per topic (spec §15.1) | SEC | Ayoub | 2 | TODO |
-| SP-41 | PC 1: MQTT login from git-ignored secrets.h + local log forwarded on parking/logs/pc1 (spec §15.2–15.3) | PC1 | Badr | 3 | TODO |
-| SP-42 | PC 2: MQTT login, local log, Edge guard (entry refused when full) (spec §15) | PC2 | Badr | 3 | TODO |
-| SP-43 | Fog: client/admin tokens and roles on WebSocket and REST (spec §16.1) | SEC | Ayoub | 2 | TODO |
-| SP-44 | Fog: barrier rules — anti-burst, capacity lock except exit/emergency, PC 2 offline, confirmation timeout (spec §16.2) | SEC | Ayoub | 3 | TODO |
-| SP-45 | Fog: bounds and bounce checks on device data (spec §16.3) | SEC | Ayoub | 2 | TODO |
-| SP-46 | Fog: central audit log in SQLite — device logs, LWT, WS, broker log reader, Fog LWT (spec §16.4, §17) | AUD | Ayoub | 3 | TODO |
+| SP-39 | Analyse Challenge II subject, write spec Part II (§13–20) and Sprints 4–5 | PM | Badr+Ayoub | 2 | DONE |
+| SP-40 | Mosquitto: one account per device, passwd generated from .env, ACL per topic (spec §15.1) | SEC | Ayoub | 2 | DONE |
+| SP-41 | PC 1: MQTT login from git-ignored secrets.h + local log forwarded on parking/logs/pc1 (spec §15.2–15.3) | PC1 | Badr | 3 | REVIEW |
+| SP-42 | PC 2: MQTT login, local log, Edge guard (entry refused when full) (spec §15) | PC2 | Badr | 3 | REVIEW |
+| SP-43 | Fog: client/admin tokens and roles on WebSocket and REST (spec §16.1) | SEC | Ayoub | 2 | DONE |
+| SP-44 | Fog: barrier rules — anti-burst, capacity lock except exit/emergency, PC 2 offline, confirmation timeout (spec §16.2) | SEC | Ayoub | 3 | DONE |
+| SP-45 | Fog: bounds and bounce checks on device data (spec §16.3) | SEC | Ayoub | 2 | DONE |
+| SP-46 | Fog: central audit log in SQLite — device logs, LWT, WS, broker log reader, Fog LWT (spec §16.4, §17) | AUD | Ayoub | 3 | DONE |
 | SP-47 | Prepare Sprint 4 review (demo + progress) | PM | Badr+Ayoub | 1 | TODO |
 
 ## Sprint 5 — Challenge II · Mobile roles, audit console & demo
@@ -134,11 +134,11 @@
 
 | ID | Task | Epic | Owner | Pts | Status |
 |---|---|---|---|---|---|
-| SP-48 | App: secrets out of the source (client token in .env, admin token in SecureStore) (spec §18.1) | SEC | Ayoub | 2 | TODO |
-| SP-49 | App: client view (Entrée / Sortie, my actions) and admin view /admin (Urgence / Fermer) (spec §18.2) | APP | Ayoub | 3 | TODO |
-| SP-50 | App: admin audit console, live, filters by type and source (spec §18.2) | AUD | Ayoub | 3 | TODO |
-| SP-51 | App: readable messages, clean resume, local trace screen /journal (spec §18.3) | APP | Ayoub | 2 | TODO |
-| SP-52 | Security scenarios script fog/tools/scenarios.js (S1, S2, S7, S8, S9, bad token) | INT | Ayoub | 2 | TODO |
+| SP-48 | App: secrets out of the source (client token in .env, admin token in SecureStore) (spec §18.1) | SEC | Ayoub | 2 | REVIEW |
+| SP-49 | App: client view (Entrée / Sortie, my actions) and admin view /admin (Urgence / Fermer) (spec §18.2) | APP | Ayoub | 3 | REVIEW |
+| SP-50 | App: admin audit console, live, filters by type and source (spec §18.2) | AUD | Ayoub | 3 | REVIEW |
+| SP-51 | App: readable messages, clean resume, local trace screen /journal (spec §18.3) | APP | Ayoub | 2 | REVIEW |
+| SP-52 | Security scenarios script fog/tools/scenarios.js (S1, S2, S7, S8, S9, bad token) | INT | Ayoub | 2 | DONE |
 | SP-53 | Run acceptance checklist S1–S13 on both laptops and record results | INT | Badr+Ayoub | 2 | TODO |
 | SP-54 | Docs EN/FR: READMEs, implementation log, git branches pc1/pc2 and patches | PM | Badr+Ayoub | 1 | TODO |
 | SP-55 | Challenge II report, slides and demo rehearsal | PM | Badr+Ayoub | 2 | TODO |
