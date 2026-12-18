@@ -1,4 +1,4 @@
-# PC 1 — Spaces node (SP-13, SP-14, SP-15)
+# PC 1 — Spaces node (SP-13, SP-14, SP-15 · Challenge II: SP-41)
 
 > 🇫🇷 [Version française](README-fr.md)
 
@@ -14,6 +14,8 @@ HC-SR04 P02 ─┘   2 identical readings    └─► MQTT  parking/spaces/P0x/
 |---|---|
 | `diagram.json` | circuit (SP-13): ESP32 + 2 × HC-SR04 (P01: TRIG 5 / ECHO 18 · P02: TRIG 19 / ECHO 23) + 4 LEDs via 1 kΩ (P01: 26 / 27 · P02: 25 / 33) |
 | `src/main.cpp` | firmware (SP-14 + SP-15): `Place` struct, `millis()` loop, debounce, MQTT with Last Will |
+| `include/secrets.h` | **git-ignored**: `MQTT_HOST`, `MQTT_USER` (`pc1`), `MQTT_PASSWORD` (Challenge II). Template: `include/secrets.example.h` |
+| `include/journal.h` | local log (Challenge II): last 20 events in RAM, printed on the serial monitor, sent to the Fog on `parking/logs/pc1` |
 | `platformio.ini` | build config + `256dpi/MQTT` library (QoS 1 publish + retain + Last Will) |
 | `wokwi.toml` | where Wokwi finds the compiled firmware |
 
@@ -25,17 +27,27 @@ HC-SR04 P02 ─┘   2 identical readings    └─► MQTT  parking/spaces/P0x/
 3. `loop()`: `mqtt.loop()` on every pass; reconnects every 3 s if needed; every 200 ms `mesurer()` each space.
 4. `mesurer()` (debounce): a reading different from the current state must happen **2 times in a row** (≈ 400 ms) before the state changes. This avoids flapping when a car is right at the 50 cm threshold. Then the LEDs change and `publierEtat()` publishes.
 
+**Challenge II (SP-41, spec §15)**
+- **Own account:** PC 1 logs in as `pc1`. The broker ACL only lets it write `parking/spaces/+/state`, `parking/devices/pc1/status` and `parking/logs/pc1`: it cannot open the barrier. The password is in `include/secrets.h`, never in `main.cpp`.
+- **Edge bounds check:** a reading outside the HC-SR04 range (2–400 cm, except 999 = no echo) is ignored (the state does not change) and logged once.
+- **Local log** (`journaliser()`): boot, Wi-Fi lost / back, MQTT lost / back (with the outage duration), login refused (`auth refusee`), reading out of bounds. Events that happen while the broker is unreachable are kept and sent when it comes back. The `age` field lets the Fog date them at the real time.
+```
+[    0.0 s] CONNEXION  ESP32 PC1        demarrage
+[   12.4 s] COUPURE    ESP32 PC1 mqtt   connexion au broker perdue
+[   15.5 s] CONNEXION  ESP32 PC1 mqtt   reconnecte apres 3.1 s
+```
+
 ## Run
 
 1. Start the broker: `docker compose -f fog/docker-compose.yml up -d` (from the repo root).
-2. Broker address: line `MQTT_HOST` at the top of `src/main.cpp`. Keep the option that worked in the SP-11 spike (A `host.wokwi.internal`, B the broker laptop's IP, C `test.mosquitto.org`).
+2. `cp include/secrets.example.h include/secrets.h`, then set `MQTT_HOST` (the broker laptop's IP, or `host.wokwi.internal` if the broker runs on this computer) and `MQTT_PASSWORD` (= `MQTT_PASS_PC1` in Ayoub's `fog/.env`). Without this file the build stops with a clear message.
 3. VS Code → **Open Folder** → `firmware/pc1-places` → `pio run` → `F1` → **Wokwi: Start Simulator**.
 
 **Expected serial monitor**
 ```
 Smart Parking - PC 1 (spaces P01, P02)
 Wi-Fi: connecting to Wokwi-GUEST... connected, IP 10.13.37.2
-MQTT: connecting to host.wokwi.internal:1883 ... connected
+MQTT: connecting to 192.168.1.20:1883 as pc1 ... connected
 PUB parking/spaces/P01/state {"place":"P01","etat":"LIBRE","distance":120.0,"seuil":50}
 PUB parking/spaces/P02/state {"place":"P02","etat":"LIBRE","distance":120.0,"seuil":50}
 P01 -> OCCUPEE (25.0 cm)                       ← after moving the P01 slider to 25 cm
