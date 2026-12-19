@@ -13,6 +13,130 @@ git switch -c review/challenge-2 fe4c879 && git apply --binary patches/challenge
 
 ---
 
+## Presentation guide
+
+The short version to remember the system and to explain Challenge II to the teacher. The code guide starts at [§1](#1-the-idea-in-one-picture).
+
+### Part 1: The architecture (remember 3 layers and 2 directions)
+
+#### 3 layers
+
+```
+ ┌──────────────── EDGE (the field) ─────────────────┐
+ │  PC 1 = spaces node          PC 2 = access node   │   ESP32s in Wokwi
+ │  2 sensors + 4 LEDs          LCD + servo + 2 LEDs │   they DECIDE locally
+ └───────────────┬───────────────────────▲───────────┘
+                 │ MQTT                  │ MQTT
+ ┌───────────────▼──────── FOG (the brain) ──────────┐
+ │  Mosquitto broker  ◄──►  Node.js server + SQLite  │   on your laptop
+ │  (the post office)       (state, rules, history)  │
+ └───────────────┬───────────────────────▲───────────┘
+                 │ WebSocket             │ WebSocket
+ ┌───────────────▼──────── MOBILE (the user) ────────┐
+ │  Expo app: see the spaces, open the barrier       │   on the phone
+ └───────────────────────────────────────────────────┘
+```
+
+**One sentence per piece:**
+- **PC 1** measures the 2 spaces. It decides itself: 50 cm or less means occupied. It lights its LEDs and publishes only when a space changes.
+- **PC 2** counts free spaces itself (LCD and full/not-full LEDs) and moves the barrier when told.
+- **Broker** is the post office: devices publish to topics, and whoever subscribes receives the messages.
+- **Fog server** turns all the MQTT messages into one state, pushes it to phones, and receives barrier commands.
+- **App** listens; it never asks (no polling).
+
+#### 2 directions
+
+**Up: from sensor to phone (information)**
+```
+car parks → PC 1 publishes parking/spaces/P01/state → broker → Fog → WebSocket → phone (< 1 s)
+                                                    └──────→ PC 2 updates the LCD
+```
+**Down: from phone to barrier (order)**
+```
+tap "Ouvrir" → WebSocket → Fog → parking/barrier/cmd → broker → PC 2 → servo
+                                   PC 2 answers parking/barrier/state → Fog → phone shows OUVERTE
+```
+
+**The 3 MQTT ideas to remember:**
+- **States are retained.** Anyone who connects late gets the current value right away.
+- **Commands are not retained.** Otherwise the barrier would reopen at every reconnection.
+- **Last Will:** if a device dies, the broker announces `offline` for it, and the phone shows "Hors ligne".
+
+**Challenge I in one sentence:** *"We replaced polling (the phone asking every 3 s) with push (MQTT + WebSocket): the information arrives only when something changes, in under a second."*
+
+### Part 2: Challenge II, the story for the teacher
+
+#### Start with the problem, not the code
+
+At the end of Challenge I **everything worked, but everyone was trusted**:
+- Anyone on the Wi-Fi could connect to the broker and publish `OUVRIR`: **the barrier opens.**
+- A fake sensor could publish "P01 free at 300 cm": **wrong data on every phone.**
+- The app could open the barrier even when full, or 50 times in a row.
+- When a device crashed, **nothing was written down**, so you couldn't know what happened.
+
+**Opening sentence:** *"Challenge I made the system work. Challenge II makes it trustworthy: every layer checks who is talking, refuses what doesn't make sense, and writes everything down."*
+
+#### The method: 4 questions at every layer
+
+This is the heart of the presentation. Every Challenge II feature answers one of these 4 questions:
+
+| # | Question | Edge (ESP32) | Fog (broker + server) | Mobile |
+|---|---|---|---|---|
+| 1 | **Who are you?** (identify) | login `pc1` / `pc2`, password in `secrets.h` | no anonymous clients, one account per device | client token in `.env`, admin token in secure storage |
+| 2 | **What may you do?** (authorise) | — | **ACL** per topic; **roles** client / admin | client view vs admin view |
+| 3 | **Does it make sense?** (validate) | PC 1: distance 2–400 cm; PC 2: refuses entry when full | bounds and coherence of data, anti-burst, capacity lock, PC 2 online, 3 s timeout | readable error messages |
+| 4 | **What happened?** (trace) | local log, sent after an outage | **central audit log** (SQLite) + Last Will | admin audit console + local journal |
+
+**Easy way to remember: Who? What? Does it make sense? Write it down.**
+
+#### The strongest example: the barrier, 3 locks
+
+*"To open the barrier, a request must pass 3 independent locks. Breaking one isn't enough."*
+
+1. **Broker (ACL):** only the `fog` account may publish a barrier command. A stolen `pc1` password is refused.
+2. **Fog (rules), in order:**
+   1. the message is valid;
+   2. the role is allowed (Urgence and Fermer are admin only);
+   3. at most 1 command every 3 s;
+   4. parking full means no entry, though exit and emergency are always allowed;
+   5. PC 2 is online;
+   6. PC 2 confirms within 3 s.
+3. **PC 2 (Edge guard):** even if the Fog is fooled, PC 2 refuses an entry when its own count says full.
+
+**And every attempt, accepted or refused, ends up in the audit log.**
+
+#### Talk order for the presentation (about 10 minutes)
+
+1. **Reminder of the architecture** (the 3-layer drawing, 1 min).
+2. **The problem:** "in Challenge I, anyone could open the barrier" (show it).
+3. **The method:** the 4 questions (the table above).
+4. **Edge:** accounts, `secrets.h`, local log. *Show the PC 1 serial monitor.*
+5. **Broker:** the `acl` file, read aloud in 30 s: "pc1 writes its spaces, pc2 moves the barrier, only fog commands".
+6. **Fog:** the 3 locks on the barrier, data checks, audit log.
+7. **Mobile:** client vs admin, no secret in the code, readable messages.
+8. **Live demo** (below).
+9. **Limits:** no TLS, fixed tokens. Say it yourself: it shows you understand.
+
+#### The demo (prove each point)
+
+| Show | What the teacher sees | Proves |
+|---|---|---|
+| `npm run scenarios` | 9 ✓: anonymous refused, wrong password, PC 1 trying the barrier, fake data, bad token, client asking for the audit, burst | identify + authorise + validate |
+| make both spaces occupied, client taps **Ouvrir** | "Parking complet : entrée refusée" | capacity lock |
+| client taps **Sortie** | barrier opens | exit always allowed |
+| admin screen, filter `TENTATIVE` + `PC1` | every attack listed with time and source | trace |
+| stop PC 1 in Wokwi | phone "Hors ligne", audit `COUPURE` (Last Will) | outage detection |
+| restart it | audit `CONNEXION reconnexion`, plus PC 1's outage log arriving late with the right time | local log sent after an outage |
+
+#### If the teacher asks "why…?"
+
+- **Why not retain commands?** A retained `OUVRIR` would reopen the barrier every time PC 2 reconnects, outside the Fog's checks.
+- **Why check data on the Fog if PC 1 already checks?** Someone with the `pc1` password can bypass PC 1. The Fog doesn't trust the sender.
+- **Why is the client token in the app but not the admin token?** Everything in the app can be extracted. The client token only gives client rights, so it's acceptable. The admin token is typed once and kept in the phone's secure storage.
+- **Why read the broker's log?** A publish refused by the ACL is dropped silently. The log is the only place it's recorded.
+
+---
+
 ## 1. The idea in one picture
 
 Challenge I made the system **work**. Challenge II makes it **trustworthy**: every part checks who is talking, refuses what does not make sense, and writes it down.

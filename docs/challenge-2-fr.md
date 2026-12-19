@@ -13,6 +13,130 @@ git switch -c review/challenge-2 fe4c879 && git apply --binary patches/challenge
 
 ---
 
+## Guide de présentation
+
+La version courte, pour retenir le système et expliquer le Challenge II au professeur. Le guide du code commence au [§1](#1-lidée-en-un-schéma).
+
+### Partie 1 : L'architecture (retenir 3 couches et 2 sens)
+
+#### 3 couches
+
+```
+ ┌──────────────── EDGE (le terrain) ────────────────┐
+ │  PC 1 = nœud des places      PC 2 = nœud d'accès  │   ESP32 dans Wokwi
+ │  2 capteurs + 4 LED          LCD + servo + 2 LED  │   ils DÉCIDENT localement
+ └───────────────┬───────────────────────▲───────────┘
+                 │ MQTT                  │ MQTT
+ ┌───────────────▼──────── FOG (le cerveau) ─────────┐
+ │  Broker Mosquitto  ◄──►  Serveur Node.js + SQLite │   sur ton ordinateur
+ │  (la poste)             (état, règles, historique)│
+ └───────────────┬───────────────────────▲───────────┘
+                 │ WebSocket             │ WebSocket
+ ┌───────────────▼──────── MOBILE (l'utilisateur) ───┐
+ │  App Expo : voir les places, ouvrir la barrière   │   sur le téléphone
+ └───────────────────────────────────────────────────┘
+```
+
+**Une phrase par élément :**
+- **PC 1** mesure les 2 places. Il décide lui-même : 50 cm ou moins = occupée. Il allume ses LED et publie seulement quand une place change.
+- **PC 2** compte lui-même les places libres (LCD et LED complet / non complet) et bouge la barrière quand on le lui demande.
+- **Le broker** est la poste : les objets publient sur des topics, et ceux qui sont abonnés reçoivent les messages.
+- **Le serveur Fog** transforme tous les messages MQTT en un seul état, l'envoie aux téléphones et reçoit les commandes de barrière.
+- **L'application** écoute ; elle ne demande jamais (pas de polling).
+
+#### 2 sens
+
+**Montée : du capteur au téléphone (information)**
+```
+une voiture se gare → PC 1 publie parking/spaces/P01/state → broker → Fog → WebSocket → téléphone (< 1 s)
+                                                           └──────→ PC 2 met à jour le LCD
+```
+**Descente : du téléphone à la barrière (ordre)**
+```
+appui sur « Ouvrir » → WebSocket → Fog → parking/barrier/cmd → broker → PC 2 → servo
+                                           PC 2 répond parking/barrier/state → Fog → le téléphone affiche OUVERTE
+```
+
+**Les 3 idées MQTT à retenir :**
+- **Les états sont retenus (retained).** Celui qui se connecte en retard reçoit tout de suite la valeur actuelle.
+- **Les commandes ne sont pas retenues.** Sinon la barrière se rouvrirait à chaque reconnexion.
+- **Last Will :** si un objet tombe, le broker annonce `offline` à sa place, et le téléphone affiche « Hors ligne ».
+
+**Le Challenge I en une phrase :** *« On a remplacé le polling (le téléphone qui demande toutes les 3 s) par du push (MQTT + WebSocket) : l'information arrive seulement quand quelque chose change, en moins d'une seconde. »*
+
+### Partie 2 : Le Challenge II, l'histoire à raconter au professeur
+
+#### Commencer par le problème, pas par le code
+
+À la fin du Challenge I, **tout fonctionnait, mais on faisait confiance à tout le monde** :
+- N'importe qui sur le Wi-Fi pouvait se connecter au broker et publier `OUVRIR` : **la barrière s'ouvre.**
+- Un faux capteur pouvait publier « P01 libre à 300 cm » : **des données fausses sur tous les téléphones.**
+- L'application pouvait ouvrir la barrière même quand le parking était complet, ou 50 fois d'affilée.
+- Quand un objet tombait, **rien n'était écrit**, donc impossible de savoir ce qui s'était passé.
+
+**Phrase d'ouverture :** *« Le Challenge I a rendu le système fonctionnel. Le Challenge II le rend digne de confiance : chaque couche vérifie qui parle, refuse ce qui n'a pas de sens, et écrit tout dans un journal. »*
+
+#### La méthode : 4 questions à chaque couche
+
+C'est le cœur de la présentation. Chaque fonctionnalité du Challenge II répond à l'une de ces 4 questions :
+
+| # | Question | Edge (ESP32) | Fog (broker + serveur) | Mobile |
+|---|---|---|---|---|
+| 1 | **Qui es-tu ?** (identifier) | compte `pc1` / `pc2`, mot de passe dans `secrets.h` | pas de client anonyme, un compte par objet | jeton client dans `.env`, jeton admin dans le stockage sécurisé |
+| 2 | **Qu'as-tu le droit de faire ?** (autoriser) | — | **ACL** par topic ; **rôles** client / admin | vue client vs vue admin |
+| 3 | **Est-ce logique ?** (valider) | PC 1 : distance 2–400 cm ; PC 2 : refuse l'entrée quand c'est complet | bornes et cohérence des données, anti-rafale, verrou de capacité, PC 2 en ligne, délai de 3 s | messages d'erreur lisibles |
+| 4 | **Que s'est-il passé ?** (tracer) | journal local, envoyé après une coupure | **journal d'audit central** (SQLite) + Last Will | console d'audit admin + journal local |
+
+**Pour s'en souvenir : Qui es-tu ? Qu'as-tu le droit de faire ? Est-ce logique ? On trace tout.**
+
+#### L'exemple le plus fort : la barrière, 3 verrous
+
+*« Pour ouvrir la barrière, une demande doit passer 3 verrous indépendants. En casser un seul ne suffit pas. »*
+
+1. **Broker (ACL) :** seul le compte `fog` peut publier une commande de barrière. Un mot de passe `pc1` volé est refusé.
+2. **Fog (règles), dans l'ordre :**
+   1. le message est valide ;
+   2. le rôle est autorisé (Urgence et Fermer = admin uniquement) ;
+   3. au plus 1 commande toutes les 3 s ;
+   4. parking complet = pas d'entrée, mais la sortie et l'urgence sont toujours autorisées ;
+   5. PC 2 est en ligne ;
+   6. PC 2 confirme en moins de 3 s.
+3. **PC 2 (garde Edge) :** même si le Fog est trompé, PC 2 refuse une entrée quand son propre comptage dit complet.
+
+**Et chaque tentative, acceptée ou refusée, finit dans le journal d'audit.**
+
+#### Ordre de la présentation (environ 10 minutes)
+
+1. **Rappel de l'architecture** (le schéma en 3 couches, 1 min).
+2. **Le problème :** « au Challenge I, n'importe qui pouvait ouvrir la barrière » (le montrer).
+3. **La méthode :** les 4 questions (le tableau ci-dessus).
+4. **Edge :** comptes, `secrets.h`, journal local. *Montrer le moniteur série de PC 1.*
+5. **Broker :** le fichier `acl`, lu à voix haute en 30 s : « pc1 écrit ses places, pc2 bouge la barrière, seul fog commande ».
+6. **Fog :** les 3 verrous de la barrière, les contrôles des données, le journal d'audit.
+7. **Mobile :** client vs admin, aucun secret dans le code, messages lisibles.
+8. **Démo en direct** (ci-dessous).
+9. **Limites :** pas de TLS, jetons fixes. Le dire soi-même : ça montre qu'on a compris.
+
+#### La démo (prouver chaque point)
+
+| Montrer | Ce que voit le professeur | Prouve |
+|---|---|---|
+| `npm run scenarios` | 9 ✓ : anonyme refusé, mauvais mot de passe, PC 1 qui essaie la barrière, fausses données, mauvais jeton, client qui demande l'audit, rafale | identifier + autoriser + valider |
+| occuper les 2 places, le client touche **Ouvrir** | « Parking complet : entrée refusée » | verrou de capacité |
+| le client touche **Sortie** | la barrière s'ouvre | sortie toujours autorisée |
+| écran admin, filtre `TENTATIVE` + `PC1` | toutes les attaques listées avec heure et source | traçabilité |
+| arrêter PC 1 dans Wokwi | téléphone « Hors ligne », audit `COUPURE` (Last Will) | détection des coupures |
+| le redémarrer | audit `CONNEXION reconnexion`, plus le journal de coupure de PC 1 qui arrive en retard avec la bonne heure | journal local envoyé après une coupure |
+
+#### Si le professeur demande « pourquoi… ? »
+
+- **Pourquoi ne pas retenir les commandes ?** Un `OUVRIR` retenu rouvrirait la barrière à chaque reconnexion de PC 2, en dehors des contrôles du Fog.
+- **Pourquoi vérifier les données sur le Fog si PC 1 vérifie déjà ?** Quelqu'un qui a le mot de passe `pc1` peut contourner PC 1. Le Fog ne fait pas confiance à l'expéditeur.
+- **Pourquoi le jeton client est dans l'application mais pas le jeton admin ?** Tout ce qui est dans l'application peut être extrait. Le jeton client ne donne que les droits client, c'est donc acceptable. Le jeton admin est saisi une fois et gardé dans le stockage sécurisé du téléphone.
+- **Pourquoi lire le log du broker ?** Une publication refusée par l'ACL est jetée sans prévenir. Le log est le seul endroit où elle est enregistrée.
+
+---
+
 ## 1. L'idée en un schéma
 
 Le Challenge I a rendu le système **fonctionnel**. Le Challenge II le rend **digne de confiance** : chaque partie vérifie qui parle, refuse ce qui n'a pas de sens, et l'écrit dans un journal.
