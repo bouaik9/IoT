@@ -13,7 +13,8 @@
     "dev": "node --watch src/index.js",
     "simulate": "node tools/simulate.js",
     "users": "node tools/make-users.js",
-    "scenarios": "node tools/scenarios.js"
+    "scenarios": "node tools/scenarios.js",
+    "test:acl": "node tools/test-acl.js"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0",

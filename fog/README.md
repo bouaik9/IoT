@@ -96,7 +96,14 @@ curl localhost:3000/api/state                        # → 401, and an ERREUR li
 curl -H "Authorization: Bearer $CLIENT_TOKEN" localhost:3000/api/audit   # → 403 (client), TENTATIVE DENIED
 ```
 
-## 5. Security scenarios (demo of Challenge II)
+## 5. Broker security tests
+
+```bash
+npm run test:acl     # needs Docker; does not touch the running broker
+```
+Tests who may log in (anonymous, wrong / right passwords) and the full read/write table account × topic against the expected rules of spec §15.1, on a throwaway broker that uses the real `mosquitto/acl` and `passwd`. Ends with `RÉSULTAT : 46/46 tests réussis ✓`. Change a rule in `acl`, run it again: the cell that changed turns red ✗. Details: [docs/challenge-2.md §7.1](../docs/challenge-2.md).
+
+## 5b. Security scenarios (demo of Challenge II)
 
 Broker + Fog running (simulator optional):
 ```bash
