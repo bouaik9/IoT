@@ -1,4 +1,4 @@
-# Smart Parking — Challenges I & II · Task board
+# Smart Parking — Challenges I, II & III · Task board
 
 > 🇫🇷 [Version française](task-fr.md) — kept in sync automatically by the board server.
 >
@@ -31,6 +31,7 @@
 | INT | Integration & testing |
 | SEC | Security: MQTT accounts/ACL, tokens & roles, barrier rules (Challenge II) |
 | AUD | Global audit & traceability (Challenge II) |
+| CLD | Local MERN Cloud: MongoDB history, dashboard, chatbot (Challenge III) |
 
 ---
 
@@ -142,6 +143,25 @@
 | SP-53 | Run acceptance checklist S1–S13 on both laptops and record results | INT | Badr+Ayoub | 2 | TODO |
 | SP-54 | Docs EN/FR: READMEs, implementation log, git branches pc1/pc2 and patches | PM | Badr+Ayoub | 1 | TODO |
 | SP-55 | Challenge II report, slides and demo rehearsal | PM | Badr+Ayoub | 2 | TODO |
+
+
+## Sprint 6 — Challenge III · Local MERN Cloud
+
+**Dates:** 2027-01-15 → 2027-01-21
+**Goal:** Every IoT event and audit entry is kept in MongoDB without loss or duplicates, shown in a React dashboard with time filters, and explained by a chatbot that cites the stored data.
+**Review:** 2027-01-21 — Challenge III demo
+
+| ID | Task | Epic | Owner | Pts | Status |
+|---|---|---|---|---|---|
+| SP-56 | Analyse Challenge III subject, write spec Part III (§21–26) and Sprint 6 | PM | Badr+Ayoub | 1 | DONE |
+| SP-57 | Fog: publish history and audit on parking/history, parking/audit; "cloud" MQTT account + ACL (spec §22) | FOG | Ayoub | 2 | REVIEW |
+| SP-58 | Cloud: MongoDB (Docker), schemas + time indexes, reliable ingestion (persistent session, PUBACK after save, idempotent) (spec §22) | CLD | Ayoub | 3 | REVIEW |
+| SP-59 | Cloud: Express API — summary, time series, filtered tables (spec §23) | CLD | Ayoub | 2 | REVIEW |
+| SP-60 | Cloud: React dashboard — period filter, KPIs, occupancy and audit charts, tables (spec §23) | CLD | Ayoub | 3 | REVIEW |
+| SP-61 | Cloud: rule-based chatbot — summary, DENIED causes, repeated outages, flapping, with citations (spec §24) | CLD | Ayoub | 3 | REVIEW |
+| SP-62 | Seed script: 7 days of varied demo data (spec §25) | CLD | Ayoub | 1 | REVIEW |
+| SP-63 | test:acl extended to the cloud account; outage tests of the ingestion (Cloud down, MongoDB down) | INT | Ayoub | 1 | DONE |
+| SP-64 | Docs EN/FR (cloud README), Challenge III demo rehearsal | PM | Badr+Ayoub | 1 | TODO |
 
 ---
 

@@ -1,10 +1,10 @@
-# Smart Parking — Challenge I : du Fetch Polling à MQTT · Challenge II : sécurité & audit
+# Smart Parking — Challenge I : du Fetch Polling à MQTT · Challenge II : sécurité & audit · Challenge III : Cloud MERN local
 
 > 🇬🇧 [English version](spec.md) — la version anglaise `spec.md` fait référence en cas de différence.
 >
 > **Spécification technique** — FSTE 2026/2027, IoT & Interfaçage (Pr. I. Nadim)
 > Équipe de 2 · 3 sprints pour le Challenge I + 2 sprints pour le Challenge II · Suivi : [`task-fr.md`](task-fr.md) + tableau de bord ([`board/index.html`](board/index.html))
-> Version 2.0 — 2026-12-17 (Partie I = Challenge I, v1.0 2026-12-10 · [Partie II](#partie-ii--challenge-ii--sécuriser-ledge-le-fog-et-le-mobile) = Challenge II)
+> Version 2.0 — 2026-12-17 (Partie I = Challenge I, v1.0 2026-12-10 · [Partie II](#partie-ii--challenge-ii--sécuriser-ledge-le-fog-et-le-mobile) = Challenge II · [Partie III](#partie-iii--challenge-iii--cloud-mern-local) = Challenge III, v3.0 2026-12-25)
 
 ---
 
@@ -545,3 +545,101 @@ Reprise propre : à la reconnexion, l'application reçoit un nouvel état comple
 | Jetons statiques, sans expiration | 2 rôles suffisent pour le challenge | rotation des jetons |
 | Anti-rafale par connexion (se reconnecter le remet à zéro) | simple à expliquer et à montrer | fenêtre par jeton / par IP |
 | Journaux locaux en RAM sur l'ESP32 (perdus au redémarrage) | le Fog garde la copie centrale | stockage en flash (LittleFS) |
+
+---
+
+# Partie III — Challenge III : Cloud MERN local
+
+> Version 3.0 — 2026-12-25 · Code : [`cloud/`](cloud/README-fr.md) · Suivi : Sprint 6 dans [`task-fr.md`](task-fr.md)
+
+## 21. Objectifs
+
+| # | Objectif | Réalisé par |
+|---|---|---|
+| A | Garder l'historique IoT et l'audit dans **MongoDB**, de façon fiable (ni perte, ni doublon), avec des index temporels | Fog → MQTT → serveur Cloud → MongoDB |
+| B | **Tableau de bord React** : séries temporelles et filtres | `cloud/client` |
+| C | **Chatbot d'explication** basé sur MongoDB, qui cite la source et l'heure | `cloud/server/chat.js` |
+| D | **Script de seed** : 7 jours de données de démo variées | `cloud/server/seed.js` |
+
+Tout tourne sur le PC du Fog (« Cloud local ») : MongoDB dans Docker, Express + React avec Node.js.
+Le SQLite du Fog reste le stockage en direct ; MongoDB est le stockage long terme pour l'analyse.
+
+## 22. Ingestion (A)
+
+**Nouveaux topics** (publiés par le Fog juste après chaque écriture SQLite, QoS 1, **non retenus** : ce sont des événements, pas des états) :
+
+| Topic | Contenu | Id unique |
+|---|---|---|
+| `parking/history` | `{id, ts, kind: place\|barrier\|device, subject, value, source, distance, global}` | `ev-<id SQLite>` |
+| `parking/audit` | `{id, ts, categorie, resultat, source, objet, typeObjet, message}` | `au-<id SQLite>` |
+
+**Comptes et ACL :** `fog` peut écrire les deux topics ; le nouveau compte `cloud` peut seulement les **lire** (mot de
+passe `MQTT_PASS_CLOUD` dans `fog/.env`, haché par `npm run users`). `npm run test:acl` couvre les nouvelles cases.
+
+**Fiabilité :**
+
+1. session persistante (`clientId sp-cloud`, `clean: false`) : le broker garde les messages QoS 1 pendant que le Cloud est hors ligne ;
+2. le PUBACK est envoyé **après** l'enregistrement dans MongoDB (`client.handleMessage`), nouvel essai toutes les 2 s si MongoDB est arrêté ;
+3. enregistrement idempotent : `_id` = id du message, `updateOne` + `$setOnInsert` + `upsert` : un message renvoyé n'est enregistré qu'une fois.
+
+**MongoDB** (`smartparking`) : collections `events` et `audit` ; index `{ts:-1}` sur les deux, `{subject:1, ts:-1}` sur
+`events`, `{categorie:1, ts:-1}` sur `audit`.
+
+## 23. API et tableau de bord (B)
+
+Express sur `127.0.0.1:4100` ; chaque route prend `?from=&to=` (dates ISO, par défaut : les dernières 24 h).
+
+| Route | Renvoie |
+|---|---|
+| `GET /api/health` | état MongoDB / MQTT, nombres |
+| `GET /api/summary` | nombres par catégorie et résultat, ouvertures, changements de place |
+| `GET /api/series/occupancy` | `[{t, occupees, libres, horsLigne}]` un point par changement (courbe en escalier) |
+| `GET /api/series/audit` | entrées par tranche (10 min / 1 h / 6 h) et par catégorie (`$dateTrunc`) |
+| `GET /api/events` | historique, filtres `kind`, `subject` |
+| `GET /api/audit` | audit, filtres `categorie`, `resultat`, `source`, `q` (texte) |
+| `POST /api/chat` | `{question, from, to}` → `{intent, period, answer, citations[]}` |
+
+Tableau de bord : une ligne de filtres (périodes prédéfinies ou dates personnalisées) → tuiles KPI → graphique
+d'occupation → graphique d'audit → tableau d'audit → tableau d'historique ; le chatbot sur le côté. Chaque graphique
+peut s'afficher en tableau ; thèmes clair et sombre.
+
+## 24. Chatbot (C)
+
+À base de règles, en français, sans modèle d'IA : des mots-clés donnent l'**intention** et la **période**, une requête
+MongoDB donne les faits, la réponse cite les documents utilisés (heure · source · objet · message).
+
+| Intention | Règle |
+|---|---|
+| résumé (par défaut) | nombres, taux d'occupation par place, % du temps complet, ouvertures, points notables |
+| refus | DENIED regroupés par cause, lue dans le message d'audit : verrou de capacité, ACL du broker, rôle, jeton, mot de passe MQTT |
+| coupures | `COUPURE` venant du Last Will (ou de l'arrêt du Fog) par source ; durée jusqu'à la `CONNEXION` suivante ; **répétées** = ≥ 3 sur la période |
+| oscillations | ≥ 4 changements d'une même place en 2 min + anomalies `rebond` du Fog |
+| anomalies / rafales / barrière / occupation / aide | requêtes directes sur `ANOMALIE`, `RATE_LIMITED`, ouvertures, occupation |
+
+Mots de période : « dernière heure », « N h », « aujourd'hui », « hier », « N jours », « semaine » ; sinon la période du tableau de bord.
+
+## 25. Données de démo (D)
+
+`npm run seed` : 7 jours jusqu'à maintenant, graine aléatoire fixe (même histoire à chaque fois), `_id` préfixé par
+`seed-` pour ne jamais supprimer de vraies données. Contenu : cycles des places (plus chargé le jour), ouvertures de
+barrière, entrées refusées quand c'est complet, coupures répétées de PC 1, coupure de PC 2 + urgence refusée,
+redémarrage du Fog, oscillation de P02, rafales, fausses données, attaque de nuit par jetons et mots de passe, refus
+ACL, refus de rôle, connexions de l'application.
+
+## 26. Critères d'acceptation et limites — Challenge III
+
+| # | Test | Attendu |
+|---|---|---|
+| C1 | PC 1 change P01 | un nouveau document dans `events` en moins d'1 s ; visible dans le tableau de bord |
+| C2 | arrêter le serveur Cloud, changer 3 états, le relancer | les messages manqués arrivent (« session resumed »), aucun trou |
+| C3 | arrêter MongoDB, changer un état, relancer MongoDB | « MongoDB unavailable — retrying », puis le document est enregistré |
+| C4 | le broker renvoie un message | toujours un seul document (même `_id`) |
+| C5 | `test:acl` | `cloud` lit history/audit, ne peut rien écrire ; les autres ne peuvent pas lire history/audit |
+| C6 | chatbot « Pourquoi les refus ? » sur le seed | causes avec nombres et entrées citées |
+| C7 | chatbot « Coupures répétées de PC1 ? » / « P02 oscille ? » | le groupe / l'épisode du seed retrouvé, avec les heures |
+
+| Limite | Pourquoi acceptée | Étape suivante |
+|---|---|---|
+| Broker `persistence false` : la file du Cloud est perdue si le broker redémarre | prototype ; le SQLite du Fog a encore tout | `persistence true`, ou resynchronisation depuis SQLite au démarrage |
+| Pas de connexion sur le tableau de bord (écoute seulement sur 127.0.0.1) | un seul PC admin | jeton admin comme dans le Fog |
+| Chatbot à règles (mots-clés fixes) | réponses exactes et vérifiables | un LLM limité aux mêmes requêtes et citations |
