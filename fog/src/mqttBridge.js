@@ -170,6 +170,14 @@ export function sendBarrierCommand(command, timeoutMs = 3000) {
   });
 }
 
+// ---------- Challenge III: history and audit for the Cloud layer ----------
+// QoS 1, not retained. While the broker is unreachable MQTT.js keeps them in memory and
+// sends them on reconnection; the broker keeps them for the Cloud while it is stopped
+// (persistent session on the Cloud side).
+export function publishToCloud(topic, data) {
+  if (client) client.publish(topic, JSON.stringify(data), { qos: 1, retain: false });
+}
+
 // Clean stop: say goodbye ourselves (the Last Will is only for crashes).
 export function stopMqtt(done) {
   client.publish(FOG_STATUS, "offline", { qos: 1, retain: true }, () => client.end(false, done));

@@ -1,0 +1,77 @@
+/* Light and dark themes (follows the system setting) */
+:root {
+  --bg: #f4f5f7; --surface: #ffffff; --border: #e6e8ec;
+  --text: #1c2330; --muted: #5f6b7a; --accent: #257de0; --accent-text: #ffffff;
+  --ok: #1f9d55; --bad: #d64545; --warn: #b7791f;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text); background: var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1217; --surface: #161a21; --border: #2e3440;
+    --text: #e6e9ef; --muted: #9aa3b2; --accent: #338ced;
+    --ok: #3fbf7f; --bad: #f06b6b; --warn: #e0a84a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1 { font-size: 22px; margin: 0; }
+h2 { font-size: 16px; margin: 0; }
+p { margin: 2px 0 0; }
+.muted { color: var(--muted); font-size: 13px; }
+.error { color: var(--bad); }
+
+.page { max-width: 1500px; margin: 0 auto; padding: 20px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.health { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); }
+
+.filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 16px 0; }
+.filters.small { margin: 0 0 10px; }
+.chip, button, select, input {
+  font: inherit; font-size: 13px; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+}
+.chip, button { cursor: pointer; }
+.chip.on, button[type="submit"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+button:disabled { opacity: 0.5; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+main { display: flex; flex-direction: column; gap: 16px; }
+aside { position: sticky; top: 16px; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.tile, .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.tile { padding: 14px; }
+.tile .value { font-size: 28px; font-weight: 600; }
+.card { padding: 16px; }
+.card-head { display: flex; justify-content: space-between; align-items: start; gap: 10px; margin-bottom: 12px; }
+.switch { display: flex; gap: 4px; }
+.empty { padding: 30px 0; text-align: center; }
+
+.scroll { max-height: 340px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { position: sticky; top: 0; background: var(--surface); text-align: left; color: var(--muted); font-weight: 500; }
+th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.nowrap { white-space: nowrap; }
+.badge { font-size: 11px; padding: 2px 6px; border-radius: 6px; border: 1px solid currentColor; white-space: nowrap; }
+.badge.OK { color: var(--ok); } .badge.DENIED { color: var(--bad); }
+.badge.RATE_LIMITED, .badge.ANOMALIE { color: var(--warn); }
+
+.chat { display: flex; flex-direction: column; height: calc(100vh - 140px); min-height: 480px; }
+.messages { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.msg { display: flex; flex-direction: column; max-width: 95%; }
+.msg.me { align-self: flex-end; align-items: flex-end; }
+.bubble { white-space: pre-wrap; font-size: 13px; line-height: 1.45; padding: 8px 11px; border-radius: 10px;
+          background: var(--bg); border: 1px solid var(--border); }
+.msg.me .bubble { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.meta { font-size: 11px; margin-top: 3px; }
+.sources { font-size: 12px; margin-top: 4px; }
+.sources summary { cursor: pointer; color: var(--accent); }
+.sources ul { margin: 4px 0; padding-left: 18px; }
+.suggestions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.suggestions .chip { font-size: 12px; padding: 4px 8px; }
+.ask { display: flex; gap: 6px; }
+.ask input { flex: 1; }

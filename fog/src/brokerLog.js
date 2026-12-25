@@ -11,7 +11,7 @@ const accountOf = {};      // client id → account name, from the "New client c
 
 // pc1 → PC1, pc2 → PC2, fog → FOG, anything else → INCONNU (unauthorised object)
 function sourceOf(account) {
-  return { pc1: "PC1", pc2: "PC2", fog: "FOG" }[account] || "INCONNU";
+  return { pc1: "PC1", pc2: "PC2", fog: "FOG", cloud: "CLOUD" }[account] || "INCONNU";
 }
 
 // Our devices use fixed client ids (sp-pc1, sp-pc2, sp-fog): a refused login can still be named.
@@ -27,7 +27,7 @@ function handleLine(line) {
     accountOf[clientId] = account;
     // Devices and the Fog already appear through their status topic; trace the others (observer, tools...).
     if (!["pc1", "pc2", "fog"].includes(account))
-      audit({ categorie: "CONNEXION", source: "INCONNU", objet: `client MQTT ${clientId} (${ip})`, typeObjet: "broker",
+      audit({ categorie: "CONNEXION", source: sourceOf(account), objet: `client MQTT ${clientId} (${ip})`, typeObjet: "broker",
               message: `connexion au broker avec le compte ${account}` });
     return;
   }

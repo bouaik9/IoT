@@ -9,3 +9,5 @@ secrets.h
 fog/mosquitto/passwd
 fog/mosquitto/log/
 fog/data/
+# Challenge III — built dashboard (npm run build in cloud/client)
+cloud/client/dist/

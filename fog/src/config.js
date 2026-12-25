@@ -18,6 +18,7 @@ export const config = {
     pc2: env.MQTT_PASS_PC2,
     fog: env.MQTT_PASS_FOG,
     observer: env.MQTT_PASS_OBSERVER,
+    cloud: env.MQTT_PASS_CLOUD,          // Challenge III: the Cloud layer (cloud/server)
   },
   clientToken: env.CLIENT_TOKEN,
   adminToken: env.ADMIN_TOKEN,

@@ -30,9 +30,17 @@ db.exec(`
 `);
 
 const insert = db.prepare("INSERT INTO events (ts, topic, subject, value) VALUES (?, ?, ?, ?)");
+const eventListeners = [];
+
+// Challenge III: index.js listens to every saved event to forward it to the Cloud layer.
+export function onEvent(fn) {
+  eventListeners.push(fn);
+}
 
 export function logEvent(topic, subject, value) {
-  insert.run(new Date().toISOString(), topic, subject, value);
+  const ts = new Date().toISOString();
+  const id = Number(insert.run(ts, topic, subject, value).lastInsertRowid);
+  eventListeners.forEach(fn => fn({ id, ts, topic, subject, value }));
 }
 
 export function lastEvents(limit = 50) {

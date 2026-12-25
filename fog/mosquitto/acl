@@ -18,10 +18,18 @@ topic write parking/devices/pc2/status
 topic write parking/logs/pc2
 
 # Fog server: reads everything, is the ONLY one allowed to send a barrier command.
+# Challenge III: also sends the history and the audit to the Cloud layer.
 user fog
 topic read parking/#
 topic write parking/barrier/cmd
 topic write parking/devices/fog/status
+topic write parking/history
+topic write parking/audit
+
+# Cloud layer (Challenge III, cloud/server): only reads what the Fog sends it to store in MongoDB.
+user cloud
+topic read parking/history
+topic read parking/audit
 
 # Humans debugging with mosquitto_sub: read only.
 user observer

@@ -2,7 +2,7 @@
 
 > 🇬🇧 [English version](README.md)
 
-Tourne sur l'**ordinateur B (Ayoub)**, branche `pc2`. Challenge I : pont MQTT ⇄ WebSocket, état consolidé, commande de la barrière, journal SQLite, API REST. Challenge II : comptes MQTT + ACL, jetons et rôles, règles de la barrière, contrôle des données, journal d'audit global.
+Tourne sur l'**ordinateur B (Ayoub)**, branche `pc2`. Challenge I : pont MQTT ⇄ WebSocket, état consolidé, commande de la barrière, journal SQLite, API REST. Challenge II : comptes MQTT + ACL, jetons et rôles, règles de la barrière, contrôle des données, journal d'audit global. Challenge III : chaque événement d'historique et chaque entrée d'audit est aussi publié vers la couche Cloud (`parking/history`, `parking/audit` → [cloud/](../cloud/README-fr.md)).
 
 | Chemin | Tâche | Contenu |
 |---|---|---|
@@ -21,7 +21,7 @@ Tourne sur l'**ordinateur B (Ayoub)**, branche `pc2`. Challenge I : pont MQTT �
 | `src/db.js` | SP-27, SP-46 | SQLite `data/parking.db` : tables `events` (Partie I) et `audit` (Partie II) |
 | `src/audit.js` | SP-46 | `audit({...})` = enregistrement SQLite + affichage + envoi aux applications admin |
 | `src/brokerLog.js` | SP-46 | lit le journal de Mosquitto comme `tail -f` : connexions refusées et publications refusées deviennent des entrées d'audit |
-| `src/index.js` | — | démarre tout ; Ctrl+C écrit « arrêt du serveur Fog » dans l'audit |
+| `src/index.js` | SP-57 | démarre tout ; transmet chaque nouvel événement d'historique / entrée d'audit au Cloud (`publishToCloud`) ; Ctrl+C écrit « arrêt du serveur Fog » dans l'audit |
 | `tools/make-users.js` | SP-40 | `npm run users` : `.env` → `mosquitto/passwd` (même format d'empreinte que `mosquitto_passwd`) |
 | `tools/simulate.js` | SP-16 | faux PC 1 + PC 2 (comptes `pc1` / `pc2`) |
 | `tools/scenarios.js` | SP-52 | `npm run scenarios` : joue les attaques du Challenge II et vérifie qu'elles sont bloquées |
@@ -135,5 +135,7 @@ journal Mosquitto ─► brokerLog.js ──► audit.js ──► SQLite + cons
 ```
 
 **Contrôles d'une commande de la barrière (dans cet ordre, spec §16.2) :** bien formée → rôle (`URGENCE` et `FERMER` = admin) → 1 commande / 3 s par connexion → entrée refusée si `occupees ≥ CAPACITE_TOTALE` (sortie et urgence toujours autorisées) → PC 2 en ligne → PC 2 répond en moins de 3 s.
+
+**Challenge III — transmission au Cloud (spec §22) :** `db.js` appelle les écouteurs `onEvent` après chaque insertion d'historique et `audit.js` appelle les écouteurs `onAudit` ; `index.js` les publie sur `parking/history` (`id: "ev-<id SQLite>"`) et `parking/audit` (`id: "au-<id SQLite>"`), QoS 1, non retenus. Seul le compte `fog` peut les écrire et seul `cloud` (mot de passe `MQTT_PASS_CLOUD`) peut les lire : après avoir ajouté `MQTT_PASS_CLOUD` dans `.env`, lancer `npm run users` et redémarrer le broker.
 
 **Vérifié le 2026-12-17** (broker de test dans Docker avec ce même dossier `mosquitto/`, simulateur, Chrome sans interface exécutant la version web de l'application) : les 9 scénarios ✓ ; blocage capacité (entrée client refusée si complet, sortie OK, urgence admin OK) ✓ ; `FERMER` par un client → DENIED ✓ ; panne de PC 2 → `COUPURE` (LWT) et commande → `OFFLINE` ✓ ; PC 2 en ligne mais muet → `TIMEOUT` ✓ ; Ctrl+C sur le Fog → « arrêt » ✓ ; REST 401 / 403 ✓ ; audit envoyé en direct à l'application admin et filtré par type + source ✓.

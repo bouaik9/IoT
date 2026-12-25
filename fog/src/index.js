@@ -8,16 +8,33 @@
 
 import http from "node:http";
 import { config } from "./config.js";
-import { startMqtt, stopMqtt } from "./mqttBridge.js";
+import { startMqtt, stopMqtt, publishToCloud } from "./mqttBridge.js";
 import { startWebSocket } from "./wsServer.js";
 import { createApi } from "./api.js";
-import { onChange } from "./state.js";
-import { audit } from "./audit.js";
+import { onChange, getState } from "./state.js";
+import { audit, onAudit } from "./audit.js";
+import { onEvent } from "./db.js";
 import { watchBrokerLog } from "./brokerLog.js";
 
-audit({ categorie: "CONNEXION", source: "FOG", objet: "fog", typeObjet: "serveur Fog", message: "démarrage du serveur Fog" });
-
 startMqtt(config.mqttUrl, config.mqttPasswords.fog);
+
+// Challenge III: every audit entry and every history event also goes to the Cloud layer
+// (cloud/server stores them in MongoDB). The SQLite id makes each message unique, so a
+// message received twice (QoS 1) is stored once.
+onAudit(entry => publishToCloud("parking/audit", { ...entry, id: `au-${entry.id}` }));
+onEvent(e => {
+  const s = getState();
+  const kind = { spaces: "place", barrier: "barrier", devices: "device" }[e.topic.split("/")[1]];
+  const place = s.places.find(p => p.id === e.subject);
+  publishToCloud("parking/history", {
+    id: `ev-${e.id}`, ts: e.ts, kind, subject: e.subject, value: e.value,
+    source: kind === "place" ? "PC1" : kind === "barrier" ? (s.barrier?.source || "") : e.subject.toUpperCase(),
+    distance: place ? place.distance : undefined,
+    global: s.global,                         // occupancy of the whole car park at that moment
+  });
+});
+
+audit({ categorie: "CONNEXION", source: "FOG", objet: "fog", typeObjet: "serveur Fog", message: "démarrage du serveur Fog" });
 watchBrokerLog(config.mosquittoLog);
 
 const server = http.createServer(createApi());

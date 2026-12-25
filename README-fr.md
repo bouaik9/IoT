@@ -45,7 +45,8 @@ IoT/
 │   └── tp2-http-server/       ← place HC-SR04 + API JSON + parking.html
 ├── firmware/                  ← spike-mqtt/ (SP-11) · pc1-places/, pc2-access/ (Sprints 1–2)
 ├── fog/                       ← config Mosquitto + Docker (SP-12) · passerelle Node.js (Sprints 1–2)
-└── mobile/                    ← (Sprints 1–2) application du Challenge I, basée sur le TP0
+├── mobile/                    ← (Sprints 1–2) application du Challenge I, basée sur le TP0
+└── cloud/                     ← Challenge III : MongoDB + API Express + tableau de bord React + chatbot ([cloud/README-fr.md](cloud/README-fr.md))
 ```
 
 ---
@@ -197,6 +198,7 @@ Réalisés pendant les Sprints 1 à 3 (voir [task-fr.md](task-fr.md)). Les instr
 | Serveur Fog (SP-16 ✓ MQTT → état, SP-17 ✓ WebSocket) | `fog/` | 1–2 | `cd fog && npm install && npm start` — objets simulés : `npm run simulate` ([fog/README-fr.md](fog/README-fr.md)) |
 | Application mobile (SP-18, SP-19 ✓ données en direct) | `mobile/` | 1–2 | `cd mobile && npx expo start` ([mobile/README-fr.md](mobile/README-fr.md)) |
 | PC 2 — nœud d'accès | `firmware/pc2-access/` | 2 | ouvrir le dossier → `pio run` → Wokwi |
+| Cloud (Challenge III) | `cloud/` | 6 | `docker compose -f cloud/docker-compose.yml up -d` → `cd cloud/server && npm start` → `cd cloud/client && npm run dev` ([cloud/README-fr.md](cloud/README-fr.md)) |
 
 **Vérification MQTT rapide** (une fois Mosquitto installé) :
 ```bash

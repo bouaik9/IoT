@@ -24,18 +24,20 @@ import { config } from "../src/config.js";
 
 // ---------- What we expect (spec §15.1) ----------
 // R = can read · W = can write · RW = both · - = nothing
-const ACCOUNTS = ["pc1", "pc2", "fog", "observer"];
+const ACCOUNTS = ["pc1", "pc2", "fog", "observer", "cloud"];
 const EXPECTED = [
-  //  topic                          pc1   pc2   fog    observer
-  ["parking/spaces/P01/state",       "W",  "R",  "R",   "R"],
-  ["parking/barrier/state",          "-",  "W",  "R",   "R"],
-  ["parking/barrier/cmd",            "-",  "R",  "RW",  "R"],
-  ["parking/devices/pc1/status",     "W",  "-",  "R",   "R"],
-  ["parking/devices/pc2/status",     "-",  "W",  "R",   "R"],
-  ["parking/devices/fog/status",     "-",  "-",  "RW",  "R"],
-  ["parking/logs/pc1",               "W",  "-",  "R",   "R"],
-  ["parking/logs/pc2",               "-",  "W",  "R",   "R"],
-  ["parking/autre/topic",            "-",  "-",  "R",   "R"],   // not in the acl → nobody may write
+  //  topic                          pc1   pc2   fog    observer  cloud
+  ["parking/spaces/P01/state",       "W",  "R",  "R",   "R",      "-"],
+  ["parking/barrier/state",          "-",  "W",  "R",   "R",      "-"],
+  ["parking/barrier/cmd",            "-",  "R",  "RW",  "R",      "-"],
+  ["parking/devices/pc1/status",     "W",  "-",  "R",   "R",      "-"],
+  ["parking/devices/pc2/status",     "-",  "W",  "R",   "R",      "-"],
+  ["parking/devices/fog/status",     "-",  "-",  "RW",  "R",      "-"],
+  ["parking/logs/pc1",               "W",  "-",  "R",   "R",      "-"],
+  ["parking/logs/pc2",               "-",  "W",  "R",   "R",      "-"],
+  ["parking/history",                "-",  "-",  "RW",  "R",      "R"],   // Challenge III: Fog → Cloud
+  ["parking/audit",                  "-",  "-",  "RW",  "R",      "R"],   // Challenge III: Fog → Cloud
+  ["parking/autre/topic",            "-",  "-",  "R",   "R",      "-"],   // not in the acl → nobody may write
 ];
 
 const PORT = 18830;

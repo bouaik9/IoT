@@ -1,0 +1,15 @@
+# MongoDB for the Cloud layer (Challenge III).
+#   start:  docker compose -f cloud/docker-compose.yml up -d
+#   stop:   docker compose -f cloud/docker-compose.yml down       (the data stays in the volume)
+services:
+  mongo:
+    image: mongo:7
+    container_name: sp-mongo
+    ports:
+      - "127.0.0.1:27017:27017"     # this laptop only
+    volumes:
+      - sp-mongo-data:/data/db
+    restart: unless-stopped
+
+volumes:
+  sp-mongo-data:
