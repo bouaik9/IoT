@@ -1,4 +1,4 @@
-# Smart Parking — Challenges I & II · Tableau des tâches
+# Smart Parking — Challenges I, II & III · Tableau des tâches
 
 > 🇬🇧 [English version](task.md) — **la version anglaise `task.md` est la source de vérité.**
 > Les colonnes **Statut** et **Resp.** de ce fichier sont **synchronisées automatiquement** depuis `task.md` par le serveur du tableau de bord (`node board/server.js`). Pour changer un statut, modifiez `task.md` ou déplacez la carte sur le tableau.
@@ -29,6 +29,7 @@
 | INT | Intégration & tests |
 | SEC | Sécurité : comptes/ACL MQTT, jetons & rôles, règles de la barrière (Challenge II) |
 | AUD | Audit global & traçabilité (Challenge II) |
+| CLD | Cloud MERN local : historique MongoDB, tableau de bord, chatbot (Challenge III) |
 
 ---
 
@@ -140,6 +141,25 @@
 | SP-53 | Dérouler la check-list de recette S1–S13 sur les deux ordinateurs et consigner les résultats | INT | Badr+Ayoub | 2 | TODO |
 | SP-54 | Docs EN/FR : README, journal d'implémentation, branches git pc1/pc2 et patchs | PM | Badr+Ayoub | 1 | TODO |
 | SP-55 | Rapport, diapositives et répétition de la démo du Challenge II | PM | Badr+Ayoub | 2 | TODO |
+
+
+## Sprint 6 — Challenge III · Cloud MERN local
+
+**Dates :** 2027-01-15 → 2027-01-21
+**Objectif :** Chaque événement IoT et chaque entrée d'audit est gardé dans MongoDB sans perte ni doublon, affiché dans un tableau de bord React filtrable dans le temps, et expliqué par un chatbot qui cite les données enregistrées.
+**Revue :** 2027-01-21 — démo du Challenge III
+
+| ID | Tâche | Épopée | Resp. | Pts | Statut |
+|---|---|---|---|---|---|
+| SP-56 | Analyser le sujet du Challenge III, écrire la Partie III de la spec (§21–26) et le Sprint 6 | PM | Badr+Ayoub | 1 | DONE |
+| SP-57 | Fog : publier l'historique et l'audit sur parking/history, parking/audit ; compte MQTT « cloud » + ACL (spec §22) | FOG | Ayoub | 2 | REVIEW |
+| SP-58 | Cloud : MongoDB (Docker), schémas + index temporels, ingestion fiable (session persistante, PUBACK après l'enregistrement, idempotente) (spec §22) | CLD | Ayoub | 3 | REVIEW |
+| SP-59 | Cloud : API Express — résumé, séries temporelles, tableaux filtrés (spec §23) | CLD | Ayoub | 2 | REVIEW |
+| SP-60 | Cloud : tableau de bord React — filtre de période, KPI, graphiques d'occupation et d'audit, tableaux (spec §23) | CLD | Ayoub | 3 | REVIEW |
+| SP-61 | Cloud : chatbot à règles — résumé, causes des DENIED, coupures répétées, oscillations, avec citations (spec §24) | CLD | Ayoub | 3 | REVIEW |
+| SP-62 | Script de seed : 7 jours de données de démo variées (spec §25) | CLD | Ayoub | 1 | REVIEW |
+| SP-63 | test:acl étendu au compte cloud ; tests de panne de l'ingestion (Cloud arrêté, MongoDB arrêté) | INT | Ayoub | 1 | DONE |
+| SP-64 | Docs EN/FR (README du cloud), répétition de la démo du Challenge III | PM | Badr+Ayoub | 1 | TODO |
 
 ---
 
