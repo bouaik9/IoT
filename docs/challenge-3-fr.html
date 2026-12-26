@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Challenge III — Cloud MERN local : le code expliqué</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Noto Sans", "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1c2330; margin: 0; }
+  h1 { font-size: 21pt; margin: 0 0 4px; color: #123; }
+  h2 { font-size: 14pt; margin: 18px 0 6px; padding-bottom: 3px; border-bottom: 2px solid #257de0; color: #123; break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 12px 0 4px; color: #1d5fae; break-after: avoid; }
+  p { margin: 4px 0 6px; }
+  ul, ol { margin: 4px 0 6px; padding-left: 20px; }
+  li { margin: 2px 0; }
+  code { font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace; font-size: 8.8pt; background: #eef2f7; padding: 0 3px; border-radius: 3px; }
+  pre { font-family: "DejaVu Sans Mono", "Noto Sans Mono", monospace; font-size: 8.4pt; line-height: 1.4; background: #f5f7fa; border: 1px solid #dde3ea; border-left: 4px solid #257de0; border-radius: 4px; padding: 7px 9px; margin: 5px 0 8px; white-space: pre-wrap; break-inside: avoid; }
+  pre .c { color: #6b7685; }
+  pre .k { color: #b3261e; font-weight: bold; }
+  .file { font-size: 8.5pt; color: #5f6b7a; margin: 8px 0 -3px; font-family: "DejaVu Sans Mono", monospace; }
+  table { width: 100%; border-collapse: collapse; margin: 5px 0 9px; font-size: 9.5pt; break-inside: avoid; }
+  th, td { border: 1px solid #d5dbe3; padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: #eaf2fc; }
+  .sub { color: #5f6b7a; font-size: 10pt; margin-bottom: 10px; }
+  .box { background: #fff8e6; border: 1px solid #f2d48a; border-radius: 5px; padding: 7px 10px; margin: 8px 0; break-inside: avoid; }
+  .key { background: #e9f7f1; border: 1px solid #9fd9c0; border-radius: 5px; padding: 7px 10px; margin: 8px 0; break-inside: avoid; }
+  .schema { font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt; line-height: 1.35; background: #f5f7fa; border: 1px solid #dde3ea; border-radius: 4px; padding: 8px 10px; white-space: pre; break-inside: avoid; }
+  .pb { break-before: page; }
+  img { width: 100%; border: 1px solid #d5dbe3; border-radius: 4px; }
+  .caption { font-size: 8.8pt; color: #5f6b7a; text-align: center; margin-top: 2px; }
+  .cover-meta { font-size: 9.5pt; color: #5f6b7a; border-top: 1px solid #d5dbe3; padding-top: 6px; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<h1>Challenge III — Cloud MERN local</h1>
+<div class="sub">Le code expliqué simplement : les fichiers, les lignes importantes et ce qu'il faut savoir dire au professeur.</div>
+
+<h2>1. L'idée en une phrase</h2>
+<p>Le Fog (Challenge I et II) garde l'état <b>en direct</b> dans SQLite. Le Challenge III ajoute une couche <b>Cloud</b>
+qui garde <b>tout l'historique</b> dans <b>MongoDB</b>, l'affiche dans un <b>tableau de bord React</b> et l'explique avec un
+<b>chatbot</b>. Tout tourne sur le PC du Fog, sans Internet : c'est un « Cloud local ».</p>
+
+<table>
+  <tr><th style="width:8%">Partie</th><th style="width:42%">Demandé par le sujet</th><th>Ce que nous avons fait</th></tr>
+  <tr><td><b>A</b></td><td>Historique IoT + audit dans MongoDB, ingestion fiable, index temporels</td><td>Le Fog publie chaque événement en MQTT, le serveur Cloud l'enregistre dans MongoDB sans perte ni doublon</td></tr>
+  <tr><td><b>B</b></td><td>Tableau de bord React : séries temporelles, filtres</td><td>Vite + React + recharts : KPI, 2 graphiques, 2 tableaux filtrables</td></tr>
+  <tr><td><b>C</b></td><td>Chatbot d'explication basé sur MongoDB, qui cite source et heure</td><td>Chatbot à règles (sans IA) : mots-clés → requête MongoDB → phrase + sources</td></tr>
+  <tr><td><b>D</b></td><td>Script de seed : 7 jours de données</td><td><code>npm run seed</code> : ~620 événements + ~270 entrées d'audit avec des incidents</td></tr>
+</table>
+
+<h2>2. L'architecture</h2>
+<div class="schema">ESP32 PC1 / PC2 ──MQTT──► Mosquitto ──► Fog (Node.js + SQLite)            ← Challenges I et II
+                                              │  après chaque écriture SQLite, il publie :
+                                              ▼  parking/history · parking/audit  (QoS 1, non retenus)
+                                          Mosquitto ──► Serveur Cloud  (compte MQTT « cloud », lecture seule)
+                                                          │  1. enregistre dans MongoDB
+                                                          │  2. PUIS acquitte le message (PUBACK)
+                                                          ▼
+                       Tableau de bord React ──HTTP──► API Express (port 4100) ──► MongoDB (Docker)
+                       + chatbot                                                    collections events, audit</div>
+
+<p><b>Pourquoi passer par MQTT et pas lire SQLite directement ?</b> Le Cloud reste séparé du Fog : il pourrait tourner sur
+une autre machine. Et MQTT nous donne la fiabilité (QoS 1 + session persistante) sans rien écrire de compliqué.</p>
+
+<h3>Les fichiers à connaître</h3>
+<table>
+  <tr><th style="width:36%">Fichier</th><th>Rôle</th></tr>
+  <tr><td><code>fog/src/index.js</code> (l. 21-35)</td><td>le Fog envoie chaque événement et chaque entrée d'audit au Cloud</td></tr>
+  <tr><td><code>fog/mosquitto/acl</code> (l. 21-32)</td><td>droits du nouveau compte <code>cloud</code></td></tr>
+  <tr><td><code>cloud/docker-compose.yml</code></td><td>MongoDB 7 dans Docker</td></tr>
+  <tr><td><code>cloud/server/ingest.js</code></td><td><b>A</b> — abonné MQTT fiable</td></tr>
+  <tr><td><code>cloud/server/db.js</code></td><td><b>A</b> — schémas MongoDB, index, enregistrement unique</td></tr>
+  <tr><td><code>cloud/server/api.js</code></td><td><b>B</b> — routes REST lues par le tableau de bord</td></tr>
+  <tr><td><code>cloud/client/src/</code></td><td><b>B</b> — le tableau de bord React</td></tr>
+  <tr><td><code>cloud/server/chat.js</code></td><td><b>C</b> — le chatbot</td></tr>
+  <tr><td><code>cloud/server/seed.js</code></td><td><b>D</b> — les 7 jours de démo</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>3. A — Le Fog envoie ses données au Cloud</h2>
+<p>Chaque fois que le Fog écrit un événement ou une entrée d'audit dans SQLite, il le <b>republie</b> sur un topic MQTT.</p>
+
+<div class="file">fog/src/index.js — lignes 24-35</div>
+<pre>onAudit(entry =&gt; publishToCloud("parking/audit", { ...entry, id: `au-${entry.id}` }));
+onEvent(e =&gt; {
+  ...
+  publishToCloud("parking/history", {
+    id: `ev-${e.id}`, ts: e.ts, kind, subject: e.subject, value: e.value,
+    source: ..., distance: ...,
+    global: s.global,     <span class="c">// occupation de tout le parking à ce moment</span>
+  });
+});</pre>
+
+<div class="file">fog/src/mqttBridge.js — ligne 177</div>
+<pre>export function publishToCloud(topic, data) {
+  if (client) client.publish(topic, JSON.stringify(data), { <span class="k">qos: 1, retain: false</span> });
+}</pre>
+
+<ul>
+  <li><b>L'id</b> <code>ev-42</code> / <code>au-17</code> vient de l'id SQLite : il est <b>unique</b>. C'est lui qui empêche les doublons dans MongoDB.</li>
+  <li><b>QoS 1</b> = « au moins une fois » : le message est renvoyé tant qu'il n'est pas acquitté.</li>
+  <li><b>Non retenu</b> : ce sont des <i>événements</i> (« P01 est devenue occupée à 10 h 15 »), pas un état. On ne veut pas qu'un nouvel abonné reçoive un vieux message.</li>
+</ul>
+
+<h3>Le nouveau compte MQTT « cloud » (sécurité du Challenge II conservée)</h3>
+<div class="file">fog/mosquitto/acl — lignes 26-32</div>
+<pre><span class="c"># dans le bloc "user fog" :</span>
+topic write parking/history
+topic write parking/audit
+
+<span class="c"># Cloud layer : lit seulement ce que le Fog lui envoie</span>
+user cloud
+topic read parking/history
+topic read parking/audit</pre>
+<p>Le Cloud ne peut <b>rien écrire</b> : il ne peut pas ouvrir la barrière. <code>npm run test:acl</code> le vérifie (67/67).</p>
+
+<h2>4. A — L'ingestion fiable (le point le plus important)</h2>
+<p>Le serveur Cloud s'abonne aux deux topics et enregistre chaque message dans MongoDB. <b>Trois règles</b> garantissent
+qu'<b>on ne perd rien</b> et qu'<b>on ne compte rien deux fois</b>.</p>
+
+<h3>Règle 1 — Session persistante</h3>
+<div class="file">cloud/server/ingest.js — lignes 31-37</div>
+<pre>const client = mqtt.connect(url, {
+  clientId: <span class="k">"sp-cloud"</span>,     <span class="c">// id fixe + clean:false = le broker se souvient de nous</span>
+  clean: <span class="k">false</span>,
+  username: "cloud",
+  password,
+});</pre>
+<p>Si le serveur Cloud est <b>arrêté</b>, le broker <b>garde les messages</b> pour lui et les envoie à son retour
+(dans les logs : « session resumed: queued messages follow »).</p>
+
+<h3>Règle 2 — Acquitter seulement après l'enregistrement</h3>
+<div class="file">cloud/server/ingest.js — lignes 40-60 (simplifié)</div>
+<pre>client.handleMessage = async (packet, done) =&gt; {
+  const msg = JSON.parse(packet.payload.toString());
+  for (;;) {
+    try { await <span class="k">saveOnce</span>(Model, doc); break; }          <span class="c">// MongoDB</span>
+    catch (err) { await sleep(2000); }                  <span class="c">// MongoDB arrêté → on réessaie</span>
+  }
+  <span class="k">done();</span>     <span class="c">// ← SEULEMENT MAINTENANT le PUBACK part : le broker peut oublier le message</span>
+};</pre>
+<p>Par défaut, MQTT.js acquitte dès la réception. Nous remplaçons <code>handleMessage</code> pour acquitter <b>après</b>
+MongoDB. Si MongoDB est <b>arrêté</b>, le message reste « non acquitté » et n'est pas perdu.</p>
+
+<h3>Règle 3 — Enregistrement idempotent (pas de doublon)</h3>
+<div class="file">cloud/server/db.js — lignes 52-54</div>
+<pre>export async function saveOnce(Model, doc) {
+  const { _id, ...rest } = doc;
+  await Model.<span class="k">updateOne</span>({ _id }, { <span class="k">$setOnInsert</span>: rest }, { <span class="k">upsert: true</span> });
+}</pre>
+<p>QoS 1 peut livrer un message <b>deux fois</b>. Comme <code>_id</code> = l'id du Fog (<code>ev-42</code>), la deuxième fois
+MongoDB trouve le document existant et <b>ne fait rien</b>.</p>
+
+<h3>Les index temporels</h3>
+<div class="file">cloud/server/db.js — lignes 24-25 et 37-38</div>
+<pre>eventSchema.index({ ts: -1 });                 <span class="c">// "les événements entre telle et telle date"</span>
+eventSchema.index({ subject: 1, ts: -1 });     <span class="c">// "l'historique de P01"</span>
+auditSchema.index({ ts: -1 });
+auditSchema.index({ categorie: 1, ts: -1 });   <span class="c">// "les COUPURE de la semaine"</span></pre>
+<p>Toutes les requêtes du tableau de bord et du chatbot sont des <b>plages de temps</b> : elles utilisent ces index.</p>
+
+<div class="key"><b>Testé :</b> Cloud arrêté pendant que PC 1 envoie 3 états → les 8 messages arrivent au redémarrage.
+MongoDB arrêté → « MongoDB unavailable — retrying every 2 s », puis le message est enregistré quand MongoDB revient.</div>
+
+<!-- ============================================================ -->
+<h2>5. B — L'API et le tableau de bord React</h2>
+<h3>L'API Express (cloud/server/api.js)</h3>
+<p>Chaque route reçoit une période <code>?from=…&amp;to=…</code> et fait une requête MongoDB.</p>
+<table>
+  <tr><th style="width:34%">Route</th><th>Ce qu'elle renvoie</th><th style="width:22%">Utilisée par</th></tr>
+  <tr><td><code>GET /api/health</code></td><td>MongoDB connecté ? MQTT reçoit le Fog ?</td><td>en-tête (points verts)</td></tr>
+  <tr><td><code>GET /api/summary</code></td><td>nombres par catégorie et résultat</td><td>tuiles KPI</td></tr>
+  <tr><td><code>GET /api/series/occupancy</code></td><td>places occupées / libres / hors ligne après chaque changement</td><td>graphique d'occupation</td></tr>
+  <tr><td><code>GET /api/series/audit</code></td><td>nombre d'entrées par tranche de temps et par catégorie</td><td>graphique d'audit</td></tr>
+  <tr><td><code>GET /api/events</code>, <code>/api/audit</code></td><td>les lignes, avec filtres</td><td>les 2 tableaux</td></tr>
+  <tr><td><code>POST /api/chat</code></td><td>la réponse du chatbot</td><td>le chatbot</td></tr>
+</table>
+
+<p>Exemple de série temporelle : MongoDB regroupe lui-même les entrées par tranche de temps.</p>
+<div class="file">cloud/server/api.js — route /api/series/audit (lignes 59-75)</div>
+<pre>Audit.aggregate([
+  { $match: range },                                            <span class="c">// la période choisie</span>
+  { $group: { _id: { t: { <span class="k">$dateTrunc</span>: { date: "$ts", unit, binSize } },   <span class="c">// tranche 10 min / 1 h / 6 h</span>
+                     c: "$categorie" },
+              n: { $sum: 1 } } },                               <span class="c">// on compte</span>
+]);</pre>
+
+<h3>Le tableau de bord (cloud/client/src)</h3>
+<ul>
+  <li><code>App.jsx</code> garde la <b>période</b> choisie (1 h, 24 h, 7 jours, personnalisée) et la donne à tous les composants : un seul filtre pour toute la page, chatbot compris.</li>
+  <li>Chaque composant (<code>Kpis</code>, <code>OccupancyChart</code>, <code>AuditChart</code>, <code>AuditTable</code>, <code>EventsTable</code>) appelle sa route avec <code>useData()</code>, qui recharge quand la période change. Rafraîchissement automatique toutes les 15 s.</li>
+  <li>Graphiques avec <b>recharts</b> : occupation en <b>escalier</b> (un état dure jusqu'au changement suivant), audit en <b>barres empilées</b> par catégorie. Bouton <b>Graphique / Tableau</b> sur chaque graphique.</li>
+</ul>
+
+<div style="break-inside: avoid"><img src="screenshots/challenge-3-dashboard.png" alt="Tableau de bord">
+<div class="caption">Le tableau de bord sur 7 jours (données de seed) et le chatbot qui explique les refus.</div></div>
+
+<!-- ============================================================ -->
+<h2>6. C — Le chatbot (cloud/server/chat.js)</h2>
+<div class="box"><b>Pas d'intelligence artificielle.</b> C'est un chatbot <b>à règles</b> :
+<b>mots-clés → requête MongoDB → phrase toute faite remplie avec les chiffres → sources citées</b>.
+Il ne peut rien inventer : même question + mêmes données = même réponse.</div>
+
+<h3>Étape 1 — Nettoyer la phrase et chercher des mots</h3>
+<div class="file">chat.js — lignes 18-19</div>
+<pre><span class="c">// "Refusé" → "refuse" : minuscules, sans accents</span>
+const norm = s =&gt; s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+<span class="c">// la phrase contient-elle un de ces mots ?</span>
+const has  = (q, ...mots) =&gt; mots.some(m =&gt; q.includes(m));</pre>
+
+<h3>Étape 2 — Deviner le sujet (le premier mot trouvé gagne)</h3>
+<div class="file">chat.js — lignes 324-332 (simplifié)</div>
+<pre>if      (has(q, "aide"))                              → aide
+else if (has(q, "oscill", "rebond"))                  → oscillations
+else if (has(q, "coupure", "lwt", "panne"))           → coupures
+else if (has(q, <span class="k">"refus", "pourquoi"</span>, "denied"))       → refus
+else if (has(q, "rafale")) ...  "anomal" ...  "barriere" ...  "occupation" ...
+else                                                  → résumé</pre>
+<p>La <b>période</b> est trouvée de la même façon (<code>parsePeriod()</code>, ligne 33) : « hier », « aujourd'hui »,
+« semaine », « 3 jours »… Sinon, c'est la période choisie dans le tableau de bord.</p>
+
+<h3>Étape 3 — Interroger MongoDB et expliquer</h3>
+<p>Exemple « Pourquoi les refus ? » → fonction <code>denied()</code> (ligne 163) :</p>
+<pre>Audit.find({ resultat: "DENIED", ts: { $gte: from, $lt: to } })     <span class="c">// tous les refus de la période</span></pre>
+<p>Puis chaque refus est classé par <b>cause</b> avec une petite table de règles (<code>DENIED_CAUSES</code>, ligne 118) :</p>
+<table>
+  <tr><th style="width:38%">Si le message d'audit contient…</th><th>Cause expliquée</th></tr>
+  <tr><td>« parking complet »</td><td>verrou de capacité : entrée refusée car le parking était plein</td></tr>
+  <tr><td>« acl », « publication interdite »</td><td>un compte MQTT a voulu publier sur un topic interdit</td></tr>
+  <tr><td>« réservé à l'admin »</td><td>rôle insuffisant (action admin avec le jeton client)</td></tr>
+  <tr><td>« jeton »</td><td>connexion sans jeton valide (code 4001 / HTTP 401)</td></tr>
+  <tr><td>« mot de passe »</td><td>connexion au broker refusée</td></tr>
+</table>
+<p>Les autres sujets suivent le même principe : <b>coupures</b> = les Last Will groupés par appareil, durée jusqu'à la
+reconnexion, « répétées » si ≥ 3 ; <b>oscillations</b> = ≥ 4 changements d'une même place en 2 minutes.</p>
+
+<h3>Étape 4 — Phrase à trous + sources</h3>
+<pre>`${items.length} × ${cause.label} — ${cause.why}.`        <span class="c">→ "5 × verrou de capacité — entrée refusée car…"</span></pre>
+<p>La réponse renvoie aussi <code>citations</code> : les documents MongoDB utilisés (heure · source · objet · message).
+Le tableau de bord les affiche sous « Sources » : <b>chaque chiffre peut être vérifié</b>.</p>
+
+<h2>7. D — Le script de seed (cloud/server/seed.js)</h2>
+<p><code>npm run seed</code> fabrique 7 jours jusqu'à maintenant, comme si le système avait vraiment tourné :</p>
+<ul>
+  <li>P01 / P02 occupées puis libérées (plus chargé de 7 h à 20 h), barrière ouverte à chaque entrée / sortie, entrées refusées quand c'est complet ;</li>
+  <li>des <b>incidents placés exprès</b> pour le chatbot : 4 coupures de PC 1 en 45 min, une oscillation de P02, des rafales, de fausses données, une attaque de nuit (mauvais jetons et mots de passe), PC 1 qui tente la barrière (ACL).</li>
+</ul>
+<div class="file">seed.js — lignes 21 et 155</div>
+<pre>let s = 20261225;     <span class="c">// graine fixe : la même histoire à chaque exécution</span>
+Event.deleteMany({ _id: <span class="k">/^seed-/</span> })   <span class="c">// on supprime SEULEMENT l'ancienne démo, jamais les vraies données</span></pre>
+
+<!-- ============================================================ -->
+<h2 class="pb">8. Pour la présentation</h2>
+<h3>Lancer</h3>
+<pre>docker compose -f fog/docker-compose.yml up -d        <span class="c"># broker</span>
+docker compose -f cloud/docker-compose.yml up -d      <span class="c"># MongoDB</span>
+cd fog &amp;&amp; npm start                                   <span class="c"># Fog</span>
+cd cloud/server &amp;&amp; npm run seed &amp;&amp; npm start          <span class="c"># démo + serveur Cloud</span>
+<span class="c"># puis ouvrir http://localhost:4100  (ou : cd cloud/client &amp;&amp; npm run dev → :5173)</span></pre>
+
+<h3>Ordre de démonstration conseillé</h3>
+<table>
+  <tr><th style="width:5%">#</th><th style="width:45%">On fait</th><th>On montre / on dit</th></tr>
+  <tr><td>1</td><td>schéma de la section 2</td><td>« Le Fog garde le direct, le Cloud garde l'historique long et l'analyse. »</td></tr>
+  <tr><td>2</td><td>changer P01 dans Wokwi</td><td>l'en-tête « reçus en direct » augmente ; la ligne apparaît dans l'historique</td></tr>
+  <tr><td>3</td><td>arrêter le serveur Cloud, changer des places, le relancer</td><td>« session resumed » : rien n'est perdu (règle 1)</td></tr>
+  <tr><td>4</td><td>tableau de bord, période 7 jours</td><td>graphiques, filtres, bouton Tableau</td></tr>
+  <tr><td>5</td><td>chatbot : « Pourquoi les refus ? », « Coupures répétées ? », « P02 oscille ? »</td><td>les causes, les heures, et les <b>Sources</b> à ouvrir</td></tr>
+  <tr><td>6</td><td><code>npm run test:acl</code> dans fog/</td><td>le compte cloud ne peut que lire (67/67)</td></tr>
+</table>
+
+<h3>Questions probables du professeur</h3>
+<table>
+  <tr><th style="width:36%">Question</th><th>Réponse</th></tr>
+  <tr><td>Pourquoi MongoDB en plus de SQLite ?</td><td>SQLite = petit stockage local du Fog pour le direct. MongoDB = stockage long terme, requêtes d'analyse (agrégations par tranche de temps), séparé du Fog.</td></tr>
+  <tr><td>Comment êtes-vous sûrs de ne rien perdre ?</td><td>Session persistante (Cloud arrêté) + PUBACK après l'enregistrement (MongoDB arrêté). Testé dans les deux cas.</td></tr>
+  <tr><td>Et les doublons ?</td><td>QoS 1 peut livrer deux fois ; <code>_id</code> = id unique du Fog + <code>upsert</code> avec <code>$setOnInsert</code> → un seul document.</td></tr>
+  <tr><td>Pourquoi des index ?</td><td>Toutes nos requêtes filtrent par date : l'index sur <code>ts</code> évite de lire toute la collection.</td></tr>
+  <tr><td>Votre chatbot utilise une IA ?</td><td>Non, des règles. Avantage : réponses exactes, vérifiables, sans Internet. Limite : il ne comprend que les mots prévus.</td></tr>
+  <tr><td>Le Cloud est-il sécurisé ?</td><td>Compte MQTT <code>cloud</code> en lecture seule (ACL) ; MongoDB et l'API n'écoutent que sur 127.0.0.1 ; mot de passe dans <code>cloud/.env</code> ignoré par git.</td></tr>
+  <tr><td>Une limite ?</td><td>Le broker tourne avec <code>persistence false</code> : si <b>le broker</b> redémarre, la file d'attente du Cloud est perdue (le SQLite du Fog a encore tout). Solution : <code>persistence true</code>.</td></tr>
+</table>
+
+<div class="cover-meta">Smart Parking — FSTE 2026/2027, IoT &amp; Interfaçage · Challenge III · Détails complets : <code>cloud/README-fr.md</code> et <code>spec-fr.md</code> Partie III (§21-26).</div>
+
+</body>
+</html>
