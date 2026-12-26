@@ -15,7 +15,8 @@ export default function Chatbot({ period }) {
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef(null);
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth" }), [messages]);
+  // braces: an effect may only return a clean-up function (recent browsers make scrollIntoView return a Promise)
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
   async function ask(text) {
     if (!text.trim() || busy) return;
